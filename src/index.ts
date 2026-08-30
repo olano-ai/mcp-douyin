@@ -1,15 +1,20 @@
 #!/usr/bin/env node
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
+import { EventStore } from "./events/store.js";
+import { startHttpServer } from "./http.js";
 import { createProvider } from "./providers/index.js";
-import { registerTools } from "./tools/register.js";
+import { createMcpServer } from "./server.js";
 
 async function main(): Promise<void> {
   const config = loadConfig();
-  const provider = createProvider(config);
-  const server = new McpServer({ name: "douyin", version: "0.1.0" });
-  registerTools(server, provider);
+  const events = new EventStore(config.eventStorePath);
+  const provider = createProvider(config, events);
+  if (config.transport === "http") {
+    await startHttpServer(config, provider, events);
+    return;
+  }
+  const server = createMcpServer(provider);
   await server.connect(new StdioServerTransport());
 }
 

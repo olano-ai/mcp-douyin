@@ -1,81 +1,189 @@
+import { readFile, stat } from "node:fs/promises";
+import { basename } from "node:path";
 import type { Config } from "../config.js";
 import type {
-  CommentInput,
-  CommentReplyInput,
-  DouyinProvider,
-  ListPage,
-  MessageInput,
-  ProviderCapability,
-  ReplyCommentInput,
-  SendMessageInput
+  AccountMetricsInput, CommentInput, CommentReplyInput, DouyinProvider, EventInput,
+  GetVideoInput, ListPage, MessageInput, PinCommentInput, ProviderCapability,
+  PublishStatusInput, PublishVideoInput, ReplyCommentInput, ReplyMessageInput,
+  UploadVideoInput, VideoMetricsInput
 } from "../types.js";
+import type { EventStore } from "../events/store.js";
 
 const API = "https://open.douyin.com";
 type Json = Record<string, any>;
 
 export class OfficialDouyinProvider implements DouyinProvider {
   readonly kind = "official" as const;
-  constructor(private readonly config: Config) {}
+  constructor(private readonly config: Config, private readonly events: EventStore) {}
 
   capabilities(): ProviderCapability[] {
-    const commentsReady = Boolean(this.config.accessToken && this.config.openId);
+    const configured = Boolean(this.config.accessToken && this.config.openId);
+    const scope = (s: string) => this.config.scopes.length === 0 || this.config.scopes.includes(s);
     return [
-      { capability: "account", available: commentsReady, official: true, provider: this.kind },
-      { capability: "videos", available: commentsReady, official: true, provider: this.kind },
-      { capability: "comments.read", available: commentsReady, official: true, provider: this.kind },
-      { capability: "comments.reply", available: commentsReady, official: true, provider: this.kind },
-      { capability: "messages", available: false, official: true, provider: this.kind, notes: "Official DMs require an approved Mini Program IM integration; implement via webhook-backed provider when approved." }
+      { capability: "account", available: configured && scope("user_info"), official: true, provider: this.kind, scope: "user_info" },
+      { capability: "authorization", available: configured, official: true, provider: this.kind },
+      { capability: "videos.read", available: configured && (scope("video.list") || scope("video.data") || scope("video.list.bind")), official: true, provider: this.kind, scope: "video.list/video.data" },
+      { capability: "comments.read", available: configured && (scope("video.comment") || scope("item.comment")), official: true, provider: this.kind, scope: this.config.commentMode === "enterprise" ? "video.comment" : "item.comment" },
+      { capability: "comments.reply", available: configured && (scope("video.comment") || scope("item.comment")), official: true, provider: this.kind },
+      { capability: "comments.pin", available: configured && this.config.commentMode === "enterprise" && scope("video.comment"), official: true, provider: this.kind, scope: "video.comment", notes: "Enterprise accounts only" },
+      { capability: "messages", available: false, official: true, provider: this.kind, scope: "im.direct_message", notes: "Requires separately approved Mini Program/enterprise messaging integration" },
+      { capability: "events", available: true, official: true, provider: this.kind, notes: "Reads normalized events received by the HTTP webhook endpoint" },
+      { capability: "content.upload", available: configured && scope("video.create.bind"), official: true, provider: this.kind, scope: "video.create.bind" },
+      { capability: "content.publish", available: configured && scope("video.create.bind"), official: true, provider: this.kind, scope: "video.create.bind" },
+      { capability: "analytics.video", available: configured && (scope("video.data") || scope("video.data.bind")), official: true, provider: this.kind, scope: "video.data" },
+      { capability: "analytics.account", available: configured && scope("data.external.user"), official: true, provider: this.kind, scope: "data.external.user" }
     ];
   }
 
-  private token(): string {
-    if (!this.config.accessToken) throw new Error("DOUYIN_ACCESS_TOKEN is required");
-    return this.config.accessToken;
-  }
-  private openId(): string {
-    if (!this.config.openId) throw new Error("DOUYIN_OPEN_ID is required");
-    return this.config.openId;
-  }
+  private token(): string { if (!this.config.accessToken) throw new Error("DOUYIN_ACCESS_TOKEN is required"); return this.config.accessToken; }
+  private openId(): string { if (!this.config.openId) throw new Error("DOUYIN_OPEN_ID is required"); return this.config.openId; }
 
-  private async request(path: string, init: RequestInit = {}, query: Record<string, string | number | undefined> = {}): Promise<Json> {
-    const url = new URL(path, API);
-    for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, String(value));
-    const res = await fetch(url, { ...init, headers: { "content-type": "application/json", "access-token": this.token(), ...(init.headers ?? {}) } });
-    const body = (await res.json()) as Json;
-    if (!res.ok) throw new Error(`Douyin HTTP ${res.status}: ${JSON.stringify(body)}`);
-    const code = body?.data?.error_code ?? body?.extra?.error_code ?? 0;
-    if (code !== 0) throw new Error(`Douyin API error ${code}: ${body?.data?.description ?? body?.extra?.description ?? "unknown error"}`);
+  private check(body: Json, status?: number): Json {
+    const rawCode = body?.data?.error_code ?? body?.extra?.error_code ?? 0;
+    const code = Number(rawCode || 0);
+    if ((status && status >= 400) || code !== 0) {
+      const desc = body?.data?.description ?? body?.extra?.description ?? body?.message ?? "unknown error";
+      throw new Error(`Douyin API error${status ? ` HTTP ${status}` : ""} ${code}: ${desc}`);
+    }
     return body;
   }
 
-  private commentPrefix(): "/video/comment" | "/item/comment" {
-    return this.config.commentMode === "enterprise" ? "/video/comment" : "/item/comment";
+  private async json(path: string, init: RequestInit = {}, query: Record<string, string | number | boolean | undefined> = {}, includeOpenId = true): Promise<Json> {
+    const url = new URL(path, API);
+    if (includeOpenId) url.searchParams.set("open_id", this.openId());
+    for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, String(value));
+    const headers = new Headers(init.headers);
+    headers.set("access-token", this.token());
+    if (!headers.has("content-type") && init.body) headers.set("content-type", "application/json");
+    const res = await fetch(url, { ...init, headers });
+    const text = await res.text();
+    const body = text ? JSON.parse(text) as Json : {};
+    return this.check(body, res.status);
   }
 
-  async accountStatus(): Promise<unknown> {
-    return { provider: this.kind, configured: Boolean(this.config.accessToken && this.config.openId), commentMode: this.config.commentMode, openId: this.config.openId ? `${this.config.openId.slice(0, 6)}…` : null, capabilities: this.capabilities() };
+  async getAccount(): Promise<unknown> {
+    const body = new URLSearchParams({ open_id: this.openId(), access_token: this.token() });
+    const res = await fetch(`${API}/oauth/userinfo/`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
+    const json = JSON.parse(await res.text()) as Json;
+    return this.check(json, res.status).data ?? json;
+  }
+
+  async getAuthorizationStatus(): Promise<unknown> {
+    try {
+      const account = await this.getAccount();
+      return { authorized: true, provider: this.kind, openId: `${this.openId().slice(0, 6)}…`, scopes: this.config.scopes, account, capabilities: this.capabilities() };
+    } catch (error) {
+      return { authorized: false, provider: this.kind, openId: this.config.openId ? `${this.config.openId.slice(0, 6)}…` : null, scopes: this.config.scopes, error: error instanceof Error ? error.message : String(error), capabilities: this.capabilities() };
+    }
   }
 
   async listVideos(cursor = 0, count = 20): Promise<ListPage> {
-    const body = await this.request("/video/list/", { method: "GET" }, { open_id: this.openId(), cursor, count });
+    const body = await this.json("/video/list/", { method: "GET" }, { cursor, count });
     return { items: body?.data?.list ?? [], cursor: body?.data?.cursor, hasMore: body?.data?.has_more, raw: body };
   }
 
+  async getVideo(input: GetVideoInput): Promise<unknown> {
+    const body = await this.json("/video/data/", { method: "POST", body: JSON.stringify({ item_ids: [input.itemId] }) });
+    return body?.data?.list?.[0] ?? null;
+  }
+
+  private commentPrefix(): "/video/comment" | "/item/comment" { return this.config.commentMode === "enterprise" ? "/video/comment" : "/item/comment"; }
+
   async listComments(input: CommentInput): Promise<ListPage> {
-    const body = await this.request(`${this.commentPrefix()}/list/`, { method: "GET" }, { open_id: this.openId(), item_id: input.itemId, cursor: input.cursor ?? 0, count: input.count ?? 20 });
+    const body = await this.json(`${this.commentPrefix()}/list/`, { method: "GET" }, { item_id: input.itemId, cursor: input.cursor ?? 0, count: input.count ?? 20 });
     return { items: body?.data?.list ?? [], cursor: body?.data?.cursor, hasMore: body?.data?.has_more, raw: body };
   }
 
   async listCommentReplies(input: CommentReplyInput): Promise<ListPage> {
-    const body = await this.request(`${this.commentPrefix()}/reply/list/`, { method: "GET" }, { open_id: this.openId(), item_id: input.itemId, comment_id: input.commentId, cursor: input.cursor ?? 0, count: input.count ?? 20 });
+    const body = await this.json(`${this.commentPrefix()}/reply/list/`, { method: "GET" }, { item_id: input.itemId, comment_id: input.commentId, cursor: input.cursor ?? 0, count: input.count ?? 20 });
     return { items: body?.data?.list ?? [], cursor: body?.data?.cursor, hasMore: body?.data?.has_more, raw: body };
   }
 
   async replyComment(input: ReplyCommentInput): Promise<unknown> {
-    return this.request(`${this.commentPrefix()}/reply/`, { method: "POST", body: JSON.stringify({ open_id: this.openId(), item_id: input.itemId, comment_id: input.commentId, content: input.content }) });
+    return this.json(`${this.commentPrefix()}/reply/`, { method: "POST", body: JSON.stringify({ item_id: input.itemId, comment_id: input.commentId, content: input.content }) });
   }
 
-  async listConversations(): Promise<ListPage> { throw new Error("Official DM provider is not configured. Douyin Mini Program IM approval is required."); }
-  async listMessages(_input: MessageInput): Promise<ListPage> { throw new Error("Official DM provider is not configured. Use webhook-backed Mini Program IM after approval."); }
-  async sendMessage(_input: SendMessageInput): Promise<unknown> { throw new Error("Official DM provider is not configured. Use im.direct_message after Douyin approval."); }
+  async pinComment(input: PinCommentInput): Promise<unknown> {
+    if (this.config.commentMode !== "enterprise") throw new Error("Comment pinning is only available through the enterprise video.comment API");
+    return this.json("/video/comment/top/", { method: "POST", body: JSON.stringify({ item_id: input.itemId, comment_id: input.commentId, top: input.pin ?? true }) });
+  }
+
+  async listConversations(): Promise<ListPage> { throw new Error("Official DM provider is not enabled. Configure browser/hybrid mode or implement approved Mini Program IM credentials."); }
+  async getMessages(_input: MessageInput): Promise<ListPage> { throw new Error("Official DM provider is not enabled. Configure browser/hybrid mode or approved Mini Program IM."); }
+  async replyMessage(_input: ReplyMessageInput): Promise<unknown> { throw new Error("Official DM provider is not enabled. Configure browser/hybrid mode or approved Mini Program IM."); }
+
+  async getEvents(input: EventInput = {}): Promise<ListPage> { return this.events.list(input); }
+
+  async uploadVideo(input: UploadVideoInput): Promise<unknown> {
+    if (!this.config.enableWriteTools) throw new Error("Write tools are disabled by DOUYIN_ENABLE_WRITE_TOOLS=false");
+    const info = await stat(input.filePath);
+    if (!info.isFile()) throw new Error("file_path must point to a regular file on the MCP server host");
+    if (info.size > 300 * 1024 * 1024) throw new Error("Single-request upload is limited to 300MB by Douyin; chunked upload is required for larger files");
+    const bytes = await readFile(input.filePath);
+    const form = new FormData();
+    form.append("video", new Blob([bytes]), basename(input.filePath));
+    const url = new URL("/api/douyin/v1/video/upload_video/", API);
+    url.searchParams.set("open_id", this.openId());
+    const res = await fetch(url, { method: "POST", headers: { "access-token": this.token() }, body: form });
+    const body = JSON.parse(await res.text()) as Json;
+    return this.check(body, res.status)?.data?.video ?? body;
+  }
+
+  async publishVideo(input: PublishVideoInput): Promise<unknown> {
+    if (!this.config.enableWriteTools) throw new Error("Write tools are disabled by DOUYIN_ENABLE_WRITE_TOOLS=false");
+    const payload: Json = { video_id: input.videoId };
+    if (input.text !== undefined) payload.text = input.text;
+    if (input.privateStatus !== undefined) payload.private_status = input.privateStatus;
+    if (input.coverTsp !== undefined) payload.cover_tsp = input.coverTsp;
+    if (input.microAppId !== undefined) payload.micro_app_id = input.microAppId;
+    if (input.microAppUrl !== undefined) payload.micro_app_url = input.microAppUrl;
+    if (input.microAppTitle !== undefined) payload.micro_app_title = input.microAppTitle;
+    const body = await this.json("/api/douyin/v1/video/create_video/", { method: "POST", body: JSON.stringify(payload) });
+    return body?.data ?? body;
+  }
+
+  async getPublishStatus(input: PublishStatusInput): Promise<unknown> {
+    if (input.itemId) {
+      const video = await this.getVideo({ itemId: input.itemId });
+      return { found: Boolean(video), itemId: input.itemId, video };
+    }
+    if (input.videoId) {
+      let cursor = 0;
+      for (let page = 0; page < 10; page++) {
+        const result = await this.listVideos(cursor, 50);
+        const match = (result.items as any[]).find(v => String(v.video_id) === String(input.videoId));
+        if (match) return { found: true, videoId: input.videoId, video: match };
+        if (!result.hasMore || result.cursor === undefined) break;
+        cursor = Number(result.cursor);
+      }
+      return { found: false, videoId: input.videoId };
+    }
+    throw new Error("item_id or video_id is required");
+  }
+
+  async getVideoMetrics(input: VideoMetricsInput): Promise<unknown> {
+    const video = await this.getVideo({ itemId: input.itemId }) as any;
+    return { itemId: input.itemId, statistics: video?.statistics ?? null, title: video?.title, createTime: video?.create_time, raw: video };
+  }
+
+  async getAccountMetrics(input: AccountMetricsInput = {}): Promise<unknown> {
+    const endpoints = {
+      videos: "/data/external/user/item/",
+      likes: "/data/external/user/like/",
+      comments: "/data/external/user/comment/",
+      shares: "/data/external/user/share/",
+      fans: "/data/external/user/fans/",
+      profile: "/data/external/user/profile/"
+    } as const;
+    const results = await Promise.all(Object.entries(endpoints).map(async ([key, path]) => {
+      try {
+        const body = await this.json(path, { method: "GET" });
+        const list = body?.data?.result_list ?? [];
+        return [key, input.days ? list.slice(-Math.max(1, Math.min(input.days, 30))) : list] as const;
+      } catch (error) {
+        return [key, { error: error instanceof Error ? error.message : String(error) }] as const;
+      }
+    }));
+    return { provider: this.kind, scope: "data.external.user", note: "Douyin account analytics are delayed/offline metrics and usually become available after authorization on the following day.", metrics: Object.fromEntries(results) };
+  }
 }

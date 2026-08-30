@@ -7,6 +7,19 @@ import type { DouyinProvider } from "./types.js";
 import type { EventStore } from "./events/store.js";
 import { createMcpServer } from "./server.js";
 
+function constantTimeTextEqual(a: string, b: string): boolean {
+  const aa = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return aa.length === bb.length && timingSafeEqual(aa, bb);
+}
+
+function mcpAuthorized(config: Config, req: Request): boolean {
+  if (!config.mcpBearerToken) return true;
+  const auth = String(req.header("authorization") ?? "");
+  const expected = `Bearer ${config.mcpBearerToken}`;
+  return constantTimeTextEqual(auth, expected);
+}
+
 function verifyWebhook(config: Config, req: Request): boolean {
   if (!config.webhookSecret) return true;
   const provided = String(req.header("x-olano-webhook-signature") ?? "");
@@ -23,6 +36,11 @@ export async function startHttpServer(config: Config, provider: DouyinProvider, 
   const app = express();
   app.use(express.json({ limit: "10mb" }));
   const transports = new Map<string, StreamableHTTPServerTransport>();
+
+  app.all("/mcp", (req, res, next) => {
+    if (!mcpAuthorized(config, req)) { res.status(401).json({ error: "Unauthorized" }); return; }
+    next();
+  });
 
   app.post("/mcp", async (req: Request, res: Response) => {
     try {
@@ -66,7 +84,7 @@ export async function startHttpServer(config: Config, provider: DouyinProvider, 
     res.status(200).json({ ok: true, id: event.id });
   });
 
-  app.get("/health", (_req, res) => res.json({ ok: true, provider: config.provider, transport: "http" }));
+  app.get("/health", (_req, res) => res.json({ ok: true, provider: config.provider, transport: "http", mcpAuth: Boolean(config.mcpBearerToken) }));
 
   await new Promise<void>((resolve, reject) => {
     const server = app.listen(config.port, config.host, () => {

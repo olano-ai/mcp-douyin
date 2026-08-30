@@ -25,6 +25,7 @@ export interface Config {
   browserTimeoutMs: number;
   eventStorePath: string;
   webhookSecret?: string;
+  mcpBearerToken?: string;
   host: string;
   port: number;
   enableWriteTools: boolean;
@@ -50,6 +51,7 @@ export function loadConfig(): Config {
     browserTimeoutMs: Number(optional("DOUYIN_BROWSER_TIMEOUT_MS") ?? 120000),
     eventStorePath: optional("DOUYIN_EVENT_STORE_PATH") ?? ".douyin-events.jsonl",
     webhookSecret: optional("DOUYIN_WEBHOOK_SECRET"),
+    mcpBearerToken: optional("DOUYIN_MCP_BEARER_TOKEN"),
     host: optional("DOUYIN_HTTP_HOST") ?? "127.0.0.1",
     port: Number(optional("PORT") ?? optional("DOUYIN_HTTP_PORT") ?? 8787),
     enableWriteTools: bool("DOUYIN_ENABLE_WRITE_TOOLS", true)

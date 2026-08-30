@@ -26,11 +26,11 @@ export class OfficialDouyinProvider implements DouyinProvider {
       { capability: "comments.read", available: configured && (scope("video.comment") || scope("item.comment")), official: true, provider: this.kind, scope: this.config.commentMode === "enterprise" ? "video.comment" : "item.comment" },
       { capability: "comments.reply", available: configured && (scope("video.comment") || scope("item.comment")), official: true, provider: this.kind },
       { capability: "comments.pin", available: configured && this.config.commentMode === "enterprise" && scope("video.comment"), official: true, provider: this.kind, scope: "video.comment", notes: "Enterprise accounts only" },
-      { capability: "messages", available: false, official: true, provider: this.kind, scope: "im.direct_message", notes: "Requires separately approved Mini Program/enterprise messaging integration" },
+      { capability: "messages", available: false, official: true, provider: this.kind, scope: "im / im.direct_message", notes: "Douyin's current messaging paths are gated and event-driven; historical inbox/list APIs are not exposed as a general OAuth capability. Use approved IM webhooks/send API or hybrid browser mode." },
       { capability: "events", available: true, official: true, provider: this.kind, notes: "Reads normalized events received by the HTTP webhook endpoint" },
       { capability: "content.upload", available: configured && scope("video.create.bind"), official: true, provider: this.kind, scope: "video.create.bind" },
       { capability: "content.publish", available: configured && scope("video.create.bind"), official: true, provider: this.kind, scope: "video.create.bind" },
-      { capability: "analytics.video", available: configured && (scope("video.data") || scope("video.data.bind")), official: true, provider: this.kind, scope: "video.data" },
+      { capability: "analytics.video", available: configured && scope("data.external.item"), official: true, provider: this.kind, scope: "data.external.item", notes: "Metrics are available for recently created videos and are delayed according to Douyin's analytics rules." },
       { capability: "analytics.account", available: configured && scope("data.external.user"), official: true, provider: this.kind, scope: "data.external.user" }
     ];
   }
@@ -39,10 +39,10 @@ export class OfficialDouyinProvider implements DouyinProvider {
   private openId(): string { if (!this.config.openId) throw new Error("DOUYIN_OPEN_ID is required"); return this.config.openId; }
 
   private check(body: Json, status?: number): Json {
-    const rawCode = body?.data?.error_code ?? body?.extra?.error_code ?? 0;
+    const rawCode = body?.data?.error_code ?? body?.extra?.error_code ?? body?.err_no ?? 0;
     const code = Number(rawCode || 0);
     if ((status && status >= 400) || code !== 0) {
-      const desc = body?.data?.description ?? body?.extra?.description ?? body?.message ?? "unknown error";
+      const desc = body?.data?.description ?? body?.extra?.description ?? body?.err_msg ?? body?.message ?? "unknown error";
       throw new Error(`Douyin API error${status ? ` HTTP ${status}` : ""} ${code}: ${desc}`);
     }
     return body;
@@ -100,17 +100,19 @@ export class OfficialDouyinProvider implements DouyinProvider {
   }
 
   async replyComment(input: ReplyCommentInput): Promise<unknown> {
+    if (!this.config.enableWriteTools) throw new Error("Write tools are disabled by DOUYIN_ENABLE_WRITE_TOOLS=false");
     return this.json(`${this.commentPrefix()}/reply/`, { method: "POST", body: JSON.stringify({ item_id: input.itemId, comment_id: input.commentId, content: input.content }) });
   }
 
   async pinComment(input: PinCommentInput): Promise<unknown> {
+    if (!this.config.enableWriteTools) throw new Error("Write tools are disabled by DOUYIN_ENABLE_WRITE_TOOLS=false");
     if (this.config.commentMode !== "enterprise") throw new Error("Comment pinning is only available through the enterprise video.comment API");
     return this.json("/video/comment/top/", { method: "POST", body: JSON.stringify({ item_id: input.itemId, comment_id: input.commentId, top: input.pin ?? true }) });
   }
 
-  async listConversations(): Promise<ListPage> { throw new Error("Official DM provider is not enabled. Configure browser/hybrid mode or implement approved Mini Program IM credentials."); }
-  async getMessages(_input: MessageInput): Promise<ListPage> { throw new Error("Official DM provider is not enabled. Configure browser/hybrid mode or approved Mini Program IM."); }
-  async replyMessage(_input: ReplyMessageInput): Promise<unknown> { throw new Error("Official DM provider is not enabled. Configure browser/hybrid mode or approved Mini Program IM."); }
+  async listConversations(): Promise<ListPage> { throw new Error("Official Douyin IM is webhook/event-driven and does not expose a general historical conversation-list API. Use hybrid/browser mode for inbox history, or consume approved official IM events."); }
+  async getMessages(_input: MessageInput): Promise<ListPage> { throw new Error("Official Douyin IM does not expose a general historical inbox API for new integrations. Use douyin_get_events for approved IM webhooks or hybrid/browser mode for inbox history."); }
+  async replyMessage(_input: ReplyMessageInput): Promise<unknown> { throw new Error("Official IM reply requires approved messaging credentials plus message/user identifiers from a Douyin IM webhook. Hybrid/browser mode implements the generic conversation reply tool today."); }
 
   async getEvents(input: EventInput = {}): Promise<ListPage> { return this.events.list(input); }
 
@@ -118,7 +120,7 @@ export class OfficialDouyinProvider implements DouyinProvider {
     if (!this.config.enableWriteTools) throw new Error("Write tools are disabled by DOUYIN_ENABLE_WRITE_TOOLS=false");
     const info = await stat(input.filePath);
     if (!info.isFile()) throw new Error("file_path must point to a regular file on the MCP server host");
-    if (info.size > 300 * 1024 * 1024) throw new Error("Single-request upload is limited to 300MB by Douyin; chunked upload is required for larger files");
+    if (info.size > 300 * 1024 * 1024) throw new Error("Douyin requires chunked upload for videos above 300MB; this tool currently implements the single-request upload path");
     const bytes = await readFile(input.filePath);
     const form = new FormData();
     form.append("video", new Blob([bytes]), basename(input.filePath));
@@ -156,14 +158,28 @@ export class OfficialDouyinProvider implements DouyinProvider {
         if (!result.hasMore || result.cursor === undefined) break;
         cursor = Number(result.cursor);
       }
-      return { found: false, videoId: input.videoId };
+      return { found: false, videoId: input.videoId, note: "Upload video_id and published item_id are different identifiers; status is inferred from the authorized video list." };
     }
     throw new Error("item_id or video_id is required");
   }
 
   async getVideoMetrics(input: VideoMetricsInput): Promise<unknown> {
-    const video = await this.getVideo({ itemId: input.itemId }) as any;
-    return { itemId: input.itemId, statistics: video?.statistics ?? null, title: video?.title, createTime: video?.create_time, raw: video };
+    const endpoints = {
+      base: "/data/external/item/base/",
+      likes: "/data/external/item/like/",
+      comments: "/data/external/item/comment/",
+      plays: "/data/external/item/play/",
+      shares: "/data/external/item/share/"
+    } as const;
+    const results = await Promise.all(Object.entries(endpoints).map(async ([key, path]) => {
+      try {
+        const body = await this.json(path, { method: "GET" }, { item_id: input.itemId });
+        return [key, body?.data?.result_list ?? body?.data ?? body] as const;
+      } catch (error) {
+        return [key, { error: error instanceof Error ? error.message : String(error) }] as const;
+      }
+    }));
+    return { itemId: input.itemId, provider: this.kind, scope: "data.external.item", metrics: Object.fromEntries(results) };
   }
 
   async getAccountMetrics(input: AccountMetricsInput = {}): Promise<unknown> {

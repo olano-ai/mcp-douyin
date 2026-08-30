@@ -36,27 +36,9 @@ DOUYIN_PROVIDER=hybrid   # recommended
 # or browser
 ```
 
-### `official`
+**`official`** uses Douyin Open Platform only. **`browser`** uses an authenticated browser bridge via the MIT-licensed `Yht20927/douyin-cli`. **`hybrid`** is recommended: official APIs are preferred for account/videos/comments/publishing/analytics, while DMs can fall back to the customer-authorized browser session when official IM is unavailable.
 
-Uses Douyin Open Platform only. Best for production when the required scopes are approved.
-
-### `browser`
-
-Uses an authenticated browser bridge via the MIT-licensed `Yht20927/douyin-cli` adapter. Set `DOUYIN_BROWSER_CLI_PATH` to a local checkout whose Bridge Server/Tampermonkey session is already connected to a logged-in Douyin tab.
-
-Browser mode is **not an official Douyin API integration** and is intentionally limited. It is mainly useful for comments/DMs while official permissions are unavailable.
-
-### `hybrid` (recommended)
-
-Chooses the best provider per capability:
-
-```text
-account/videos/comments/publishing/analytics -> official when available
-DMs                                      -> browser when official IM is unavailable
-events                                   -> normalized local webhook store
-```
-
-The agent does not need to choose a provider for every tool call. `douyin_get_authorization_status` shows exactly which capabilities are currently usable.
+The agent does not select providers per tool call. `douyin_get_authorization_status` reports which capabilities are actually usable.
 
 ## Transport
 
@@ -65,9 +47,9 @@ DOUYIN_TRANSPORT=stdio   # local child-process MCP
 DOUYIN_TRANSPORT=http    # remote Streamable HTTP MCP
 ```
 
-### stdio
+This server supports **stdio and Streamable HTTP**. It does not need a separate legacy SSE transport. “Studio” is not an MCP transport; MCP Inspector/Studio-like tools are clients/debuggers that can connect to the server.
 
-Best for local Claude/Codex/Olano process-spawned integrations:
+### stdio
 
 ```json
 {
@@ -87,76 +69,67 @@ Best for local Claude/Codex/Olano process-spawned integrations:
 
 ### Streamable HTTP
 
-Best when Olano or another agent platform connects to a long-running remote MCP:
-
 ```bash
-DOUYIN_TRANSPORT=http DOUYIN_HTTP_HOST=0.0.0.0 DOUYIN_HTTP_PORT=8787 npm start
+DOUYIN_TRANSPORT=http \
+DOUYIN_HTTP_HOST=0.0.0.0 \
+DOUYIN_HTTP_PORT=8787 \
+DOUYIN_MCP_BEARER_TOKEN='strong-random-secret' \
+npm start
 ```
 
-MCP endpoint:
+Endpoints:
 
 ```text
 POST/GET/DELETE http://host:8787/mcp
+GET             http://host:8787/health
+POST            http://host:8787/webhooks/douyin
 ```
 
-Health endpoint:
-
-```text
-GET http://host:8787/health
-```
-
-Douyin event receiver:
-
-```text
-POST http://host:8787/webhooks/douyin
-```
-
-This project uses **Streamable HTTP**, the current MCP remote transport. It does not require the legacy standalone SSE transport. Streamable HTTP can still stream server responses/events over its HTTP connection.
+When `DOUYIN_MCP_BEARER_TOKEN` is set, `/mcp` requires `Authorization: Bearer <token>`.
 
 ## Official capabilities/scopes
 
-Depending on Douyin application type/account approval, common scopes include:
+Typical current capabilities include:
 
-- `user_info` — account public profile
-- `video.list` / `video.data` (or current bound variants) — account videos and realtime video data
+- `user_info` — account profile
+- video list/data capability — authorized account videos
 - `item.comment` — ordinary-account comments
 - `video.comment` — enterprise-account comment management and pinning
 - `video.create.bind` — server-side upload/publish on behalf of the authorized account
+- `data.external.item` — video analytics
 - `data.external.user` — account analytics
-- `im` / Mini Program IM capabilities — private messaging, when Douyin grants the capability
+- enterprise/Mini Program IM (`im` / `im.direct_message`, depending product path) — gated private messaging
 
-Douyin changes capability names/availability over time. Treat `douyin_get_authorization_status` plus live API responses as the source of truth for the connected account.
+Douyin changes capability availability and eligibility. Treat the Douyin console plus `douyin_get_authorization_status` and live API responses as the source of truth for the connected account.
+
+## Messaging caveat
+
+The generic MCP message tools are fully implemented in **browser/hybrid mode**. Douyin's official IM path is event-driven and gated; it does not provide a general historical inbox/list API to every new OAuth application. Approved official IM events still feed `douyin_get_events`, while sending an official reply requires webhook identifiers and the exact approved IM product path. The provider boundary is designed so this can be added without changing MCP tool names.
 
 ## Video publishing
 
-Upload a local file first:
+`douyin_upload_video` uses Douyin's current server-side upload API and `video.create.bind`; videos above 300MB require the chunked upload flow and are rejected by this tool for now. Pass the returned `video_id` to `douyin_publish_video`. Douyin documents a maximum total size of 4GB and recommends chunking above 50MB.
 
-```text
-douyin_upload_video({ file_path: "/srv/uploads/video.mp4" })
-```
-
-Then pass the returned encrypted `video_id` to:
-
-```text
-douyin_publish_video({ video_id: "...", text: "New video #topic" })
-```
-
-`file_path` is resolved on the MCP server host. For a remote HTTP deployment, upload the media to the Olano deployment/storage layer first, then pass the local mounted path to the MCP.
+For remote HTTP deployments, `file_path` is on the MCP server host. Put customer media into an Olano-mounted upload/storage path first.
 
 ## Events
 
-HTTP mode can receive Douyin webhook events at `/webhooks/douyin`. They are normalized into a JSONL event store and exposed through `douyin_get_events`.
+HTTP mode receives events at `/webhooks/douyin`, normalizes them into a JSONL store, and exposes them through `douyin_get_events`.
 
-For production, put the endpoint behind your normal tenant/auth gateway and validate Douyin's current webhook verification/signature scheme there. `DOUYIN_WEBHOOK_SECRET` is an optional Olano-side HMAC guard, not a claim to implement Douyin's platform-specific signature algorithm.
+`DOUYIN_WEBHOOK_SECRET` is an optional Olano-side HMAC guard. It is **not** a substitute for implementing/validating whatever signature/challenge scheme Douyin requires for the exact webhook product you enable; production deployments should validate that at the integration gateway.
 
-## Safety / multi-tenant deployment
+## Olano integration
 
-- Do not expose OAuth tokens, client secrets or browser cookies to the model.
-- Store credentials encrypted per tenant/account.
-- Keep browser profiles isolated per customer account.
-- Put write tools behind Olano approvals/HITL when appropriate.
-- Set `DOUYIN_ENABLE_WRITE_TOOLS=false` to hard-disable replies and publishing.
-- Keep an audit log around MCP write calls in the hosting layer.
+The server is protocol-compatible with Olano's current MCP integration:
+
+- stdio: configure `command`, command args and env;
+- remote: configure the `/mcp` URL with transport `http`/auto and an optional `Authorization` header;
+- write tools can be gated by Olano HITL/approval policies;
+- vault-backed env/header references should be used instead of literal secrets.
+
+For a shared multi-customer remote service, add tenant-aware credential resolution at the Olano gateway/service layer. The environment-token mode in this repository is appropriate for development and isolated per-customer deployments, not one globally shared token for every customer.
+
+See `docs/olano-integration.md`.
 
 ## Setup
 

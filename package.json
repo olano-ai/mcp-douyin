@@ -1,0 +1,30 @@
+{
+  "name": "@olano/mcp-douyin",
+  "version": "0.1.0",
+  "description": "MCP server for Douyin accounts, videos, comments and messaging providers.",
+  "type": "module",
+  "bin": {
+    "olano-douyin": "dist/index.js"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": ["douyin", "mcp", "model-context-protocol", "ai-agent", "olano"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

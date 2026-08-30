@@ -50,7 +50,9 @@ export async function startHttpServer(config: Config, provider: DouyinProvider, 
         let created: StreamableHTTPServerTransport;
         created = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
-          onsessioninitialized: (id) => transports.set(id, created)
+          onsessioninitialized: (id) => {
+            transports.set(id, created);
+          }
         });
         created.onclose = () => { if (created.sessionId) transports.delete(created.sessionId); };
         transport = created;

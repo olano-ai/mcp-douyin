@@ -1,5 +1,9 @@
 # Douyin MCP by Olano
 
+[![CI](https://github.com/olano-ai/mcp-douyin/actions/workflows/ci.yml/badge.svg)](https://github.com/olano-ai/mcp-douyin/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org)
+
 MCP server for AI agents that operate an **authorized** Douyin account: account/profile, videos, comments, DMs, events, publishing, analytics and moderation.
 
 > Early alpha. Official API first. Browser automation is an optional fallback for account-owner workflows when Douyin does not grant the required OpenAPI capability.
@@ -142,8 +146,26 @@ npm start
 
 See `docs/douyin-app-setup.md`, `docs/customer-oauth.md`, `docs/browser-provider.md`, `docs/messaging.md`, and `docs/olano-integration.md`.
 
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md) — please do not open a public issue.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development
+setup, design rules and pull request process, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+for community expectations.
+
+```bash
+npm install
+npm run typecheck
+npm run build
+```
+
 ## License
 
-MIT
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Olano.
+
+Third-party components and their licenses are listed in [NOTICE](NOTICE).
 
 Built and maintained by [Olano](https://olano.ai).

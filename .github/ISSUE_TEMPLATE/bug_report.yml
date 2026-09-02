@@ -1,0 +1,63 @@
+name: Bug report
+description: Report a defect in the MCP server, a tool or the provider layer.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include access tokens, client secrets, cookies or other credentials
+        in this report. Redact them before pasting logs.
+        For security vulnerabilities, follow [SECURITY.md](https://github.com/olano-ai/mcp-douyin/blob/main/SECURITY.md) instead.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Configure DOUYIN_PROVIDER=official
+        2. Call douyin_list_comments with ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - official
+        - browser
+        - not applicable
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: 0.1.0 or a commit SHA
+    validations:
+      required: true
+
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      placeholder: v20.x
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error output
+      description: Redacted output. This is rendered as code, no backticks needed.
+      render: text

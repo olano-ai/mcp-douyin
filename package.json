@@ -3,8 +3,12 @@
   "version": "0.2.0",
   "description": "MCP server for authorized Douyin accounts, videos, comments, messaging, publishing, events and analytics.",
   "type": "module",
+  "homepage": "https://github.com/olano-ai/mcp-douyin#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/olano-ai/mcp-douyin.git" },
+  "bugs": { "url": "https://github.com/olano-ai/mcp-douyin/issues" },
+  "author": "Olano (https://olano.ai)",
   "bin": { "olano-douyin": "dist/index.js" },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": ["dist", "README.md", "LICENSE", "NOTICE"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/index.ts",
@@ -14,6 +18,7 @@
   },
   "keywords": ["douyin", "mcp", "model-context-protocol", "ai-agent", "olano"],
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "engines": { "node": ">=20" },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",

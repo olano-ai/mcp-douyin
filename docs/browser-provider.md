@@ -1,6 +1,8 @@
 # Browser provider
 
-The browser provider is optional and unofficial. It currently adapts the MIT-licensed `Yht20927/douyin-cli` command surface instead of embedding browser selectors directly into this MCP.
+The browser provider is optional, unofficial and **off by default**. It adapts the MIT-licensed `Yht20927/douyin-cli` command surface instead of embedding browser selectors directly into this MCP. That tool is not bundled or redistributed here; you install it yourself under its own license.
+
+> **Terms-of-service warning.** This adapter reads and writes through an authenticated Douyin web session rather than a public API. Consumer platform terms generally prohibit automated access to the service, so running it is very likely a breach of Douyin's terms, and the upstream tool's anti-detection behaviour worsens rather than mitigates that position. The realistic consequence is termination of the account and of developer access. Use it only on an account you own or are documented as authorized to operate, never to collect data from users or accounts you lack authorization for, and never present it to customers as an official Douyin integration. Where a capability is genuinely needed, apply for the Douyin permission instead. Read [`legal-and-compliance.md`](legal-and-compliance.md) first.
 
 ## Why
 
@@ -23,7 +25,7 @@ DOUYIN_PROVIDER=browser
 DOUYIN_BROWSER_CLI_PATH=/opt/douyin-cli
 ```
 
-Or use `DOUYIN_PROVIDER=hybrid` so official APIs are preferred and the browser bridge is used mainly for DMs.
+Or use `DOUYIN_PROVIDER=hybrid` so official APIs are preferred and the browser bridge is used mainly for DMs. Both settings are opt-in; the server prints a warning on stderr when either is active.
 
 ## Current browser mappings
 

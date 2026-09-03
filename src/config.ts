@@ -32,7 +32,10 @@ export interface Config {
 }
 
 export function loadConfig(): Config {
-  const provider = (optional("DOUYIN_PROVIDER") ?? "hybrid") as DouyinProviderKind;
+  // Defaults to the sanctioned Open Platform path. The browser adapter drives an
+  // authenticated web session, which is very likely a breach of Douyin's terms,
+  // so it must be turned on deliberately. See docs/legal-and-compliance.md.
+  const provider = (optional("DOUYIN_PROVIDER") ?? "official") as DouyinProviderKind;
   const transport = (optional("DOUYIN_TRANSPORT") ?? "stdio") as TransportKind;
   const commentMode = (optional("DOUYIN_COMMENT_MODE") ?? "enterprise") as CommentMode;
   if (!["official", "browser", "hybrid"].includes(provider)) throw new Error("DOUYIN_PROVIDER must be official, browser or hybrid");

@@ -1,0 +1,41 @@
+name: Feature request
+description: Propose a new MCP tool, provider capability or configuration option.
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do that the server does not support today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: The tool, capability or option you have in mind, and its inputs and outputs.
+    validations:
+      required: true
+
+  - type: input
+    id: api
+    attributes:
+      label: Relevant Douyin Open Platform endpoint
+      description: Link to the official documentation, if this maps to a documented API.
+
+  - type: dropdown
+    id: permissions
+    attributes:
+      label: Does this require a Douyin permission that is not granted by default?
+      options:
+        - 'No'
+        - 'Yes'
+        - 'Not sure'
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

@@ -1,28 +1,21 @@
 # Direct messages
 
-Douyin direct-message support is deliberately abstracted behind `DouyinProvider`.
+Douyin messaging permissions have changed over time and differ by application/account type. The MCP therefore treats messaging as a provider capability rather than assuming every OAuth token can access a DM inbox.
 
-## Preferred production path
+## Official path
 
-Use the official Mini Program IM/private-domain messaging capability when Douyin approves the application. Receive message events through a webhook, persist normalized conversations/messages in your backend, and have the MCP tools read from that database. Sending replies should call the approved Douyin IM API from the backend.
+Use Douyin's currently approved enterprise/Mini Program messaging capability for the connected application and account. Receive message events through Douyin webhooks, normalize them into your backend, and call the approved send/reply API from your server.
 
-Suggested flow:
-
-```
-Douyin -> webhook -> event validation -> tenant/account routing -> message DB
-                                                    |            |
-                                                    |            -> MCP read tools
-                                                    -> reply worker -> Douyin IM API
-```
+The current public Open Platform permission catalog still lists enterprise-account `im` capability, while Mini Program/enterprise-institution account documentation has its own messaging authorization flow. Confirm the exact capability available to the application in the Douyin console before enabling it.
 
 ## Browser fallback
 
-`BrowserDouyinProvider` is intentionally a stub. If a browser-session adapter is used, keep it optional and isolated:
+Hybrid/browser mode can use a connected `douyin-cli` bridge for:
 
-- one encrypted session/profile per customer account;
-- no cookie/token values returned from MCP tools;
-- explicit capability metadata (`official: false`);
-- rate limits, write approvals and audit logs;
-- selectors/protocol details kept outside MCP tool definitions so the implementation can be replaced later.
+- recent DMs;
+- conversation grouping;
+- DM replies.
 
-Do not represent browser automation as an official Douyin API integration.
+In browser mode the MCP's `conversation_id` is the participant `sec_user_id`, because the underlying CLI sends DMs using that identifier.
+
+Browser automation is not presented as an official API integration.

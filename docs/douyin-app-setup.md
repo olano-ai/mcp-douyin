@@ -1,29 +1,36 @@
 # Douyin application setup
 
-## Comments
+## Recommended application model
 
-Douyin documents comment-management APIs for SaaS providers and similar back-office systems. The enterprise path uses scope `video.comment` with endpoints including:
+For a SaaS/provider product, keep the developer application's Client Key/Secret in the service provider backend and let each customer authorize their own Douyin account through OAuth. Do not ask customers to hand over their Douyin password or developer Client Secret.
 
-- `GET /video/comment/list/`
-- `GET /video/comment/reply/list/`
-- `POST /video/comment/reply/`
-- `POST /video/comment/top/` (enterprise account only)
+## Capabilities used by this MCP
 
-The creator/user path uses scope `item.comment` and corresponding `/item/comment/*` endpoints.
+Typical official capabilities:
 
-Set:
+- account profile: `user_info`
+- videos: video information/list/data capability
+- ordinary-account comments: `item.comment`
+- enterprise-account comments/pinning: `video.comment`
+- server-side upload/publish: `video.create.bind`
+- account analytics: `data.external.user`
+- messaging: enterprise/Mini Program IM capability when approved
+
+Douyin's console is the authoritative source for what a particular application may request.
+
+## Comment modes
 
 ```bash
-DOUYIN_PROVIDER=official
-DOUYIN_COMMENT_MODE=enterprise # or creator
-DOUYIN_ACCESS_TOKEN=...
-DOUYIN_OPEN_ID=...
+DOUYIN_COMMENT_MODE=enterprise  # /video/comment/*, supports pinning when approved
+DOUYIN_COMMENT_MODE=creator     # /item/comment/*
 ```
 
-## Webhooks
+## Publishing
 
-Douyin also documents comment/reply event delivery through webhooks after the appropriate user authorization. Prefer event-driven ingestion for agent workflows instead of aggressive polling.
+`douyin_upload_video` maps to Douyin's server-side upload API and returns an encrypted `video_id`. `douyin_publish_video` then creates the video from that ID. The application needs the content publishing capability (`video.create.bind` in the current server-side publishing docs).
 
-## DMs
+## Analytics
 
-Official DMs are not enabled by this package automatically. New applications may require Douyin operations approval for Mini Program IM/private-domain messaging. See `docs/messaging.md`.
+`douyin_get_video_metrics` uses realtime authorized-video data. `douyin_get_account_metrics` aggregates the account-level `data.external.user` endpoints for videos, likes, comments, shares, fans and profile visits.
+
+Account analytics are delayed/offline data and generally do not become complete immediately after first authorization.

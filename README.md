@@ -1,37 +1,55 @@
 # Douyin MCP by Olano
 
-An MCP server for connecting AI agents to authorized Douyin accounts.
+MCP server for AI agents that operate an **authorized** Douyin account: account/profile, videos, comments, DMs, events, publishing, analytics and moderation.
 
-**Status: early alpha.** The project is official-API-first. Comments and account-owned videos use Douyin Open Platform APIs where permissions are available. Direct messages are exposed through a provider interface because official Mini Program IM access is separately gated; an optional browser adapter can be implemented without coupling MCP tools to browser internals.
+> Early alpha. Official API first. Browser automation is an optional fallback for account-owner workflows when Douyin does not grant the required OpenAPI capability.
 
 ## Tools
 
-| Tool | Purpose | Official provider |
-|---|---|---|
-| `douyin_account_status` | Provider/capability status | Yes |
-| `douyin_list_videos` | List authorized account videos | Yes |
-| `douyin_list_comments` | List video comments | Yes |
-| `douyin_list_comment_replies` | List nested replies | Yes |
-| `douyin_reply_comment` | Reply to a comment | Yes |
-| `douyin_list_conversations` | List DM conversations | Requires IM provider |
-| `douyin_list_messages` | Read DM messages | Requires IM provider |
-| `douyin_send_message` | Send/reply to a DM | Requires IM provider |
+| Area | Tool |
+|---|---|
+| Account | `douyin_get_account` |
+| Account | `douyin_get_authorization_status` |
+| Videos | `douyin_list_videos` |
+| Videos | `douyin_get_video` |
+| Comments | `douyin_list_comments` |
+| Comments | `douyin_list_comment_replies` |
+| Comments | `douyin_reply_comment` |
+| Messages | `douyin_list_conversations` |
+| Messages | `douyin_get_messages` |
+| Messages | `douyin_reply_message` |
+| Events | `douyin_get_events` |
+| Content | `douyin_upload_video` |
+| Content | `douyin_publish_video` |
+| Content | `douyin_get_publish_status` |
+| Analytics | `douyin_get_video_metrics` |
+| Analytics | `douyin_get_account_metrics` |
+| Moderation | `douyin_pin_comment` |
 
-## Install
+## Provider selection
+
+One setting controls it:
 
 ```bash
-npm install
-cp .env.example .env
-npm run build
+DOUYIN_PROVIDER=hybrid   # recommended
+# or official
+# or browser
 ```
 
-Run over stdio:
+**`official`** uses Douyin Open Platform only. **`browser`** uses an authenticated browser bridge via the MIT-licensed `Yht20927/douyin-cli`. **`hybrid`** is recommended: official APIs are preferred for account/videos/comments/publishing/analytics, while DMs can fall back to the customer-authorized browser session when official IM is unavailable.
+
+The agent does not select providers per tool call. `douyin_get_authorization_status` reports which capabilities are actually usable.
+
+## Transport
 
 ```bash
-DOUYIN_ACCESS_TOKEN=... DOUYIN_OPEN_ID=... node dist/index.js
+DOUYIN_TRANSPORT=stdio   # local child-process MCP
+DOUYIN_TRANSPORT=http    # remote Streamable HTTP MCP
 ```
 
-Claude/Codex-style MCP configuration:
+This server supports **stdio and Streamable HTTP**. It does not need a separate legacy SSE transport. “Studio” is not an MCP transport; MCP Inspector/Studio-like tools are clients/debuggers that can connect to the server.
+
+### stdio
 
 ```json
 {
@@ -40,54 +58,89 @@ Claude/Codex-style MCP configuration:
       "command": "npx",
       "args": ["-y", "@olano/mcp-douyin"],
       "env": {
-        "DOUYIN_PROVIDER": "official",
-        "DOUYIN_COMMENT_MODE": "enterprise",
-        "DOUYIN_ACCESS_TOKEN": "${DOUYIN_ACCESS_TOKEN}",
-        "DOUYIN_OPEN_ID": "${DOUYIN_OPEN_ID}"
+        "DOUYIN_PROVIDER": "hybrid",
+        "DOUYIN_ACCESS_TOKEN": "...",
+        "DOUYIN_OPEN_ID": "..."
       }
     }
   }
 }
 ```
 
-For a multi-customer SaaS deployment, do **not** use one static environment token for all accounts. Resolve the customer/account authorization inside your service layer and isolate tokens per tenant.
+### Streamable HTTP
 
-## Architecture
-
-```text
-                 @olano/mcp-douyin
-                         |
-              +----------+----------+
-              |                     |
-       official provider      browser provider
-              |                     |
-       Douyin OpenAPI          optional fallback
-       OAuth + webhooks        isolated sessions
-              |
-        videos/comments
-
-Official Mini Program IM (when approved)
-              |
-          webhooks + DB
-              |
-        MCP message tools
+```bash
+DOUYIN_TRANSPORT=http \
+DOUYIN_HTTP_HOST=0.0.0.0 \
+DOUYIN_HTTP_PORT=8787 \
+DOUYIN_MCP_BEARER_TOKEN='strong-random-secret' \
+npm start
 ```
 
-## Douyin setup
+Endpoints:
 
-See:
+```text
+POST/GET/DELETE http://host:8787/mcp
+GET             http://host:8787/health
+POST            http://host:8787/webhooks/douyin
+```
 
-- [`docs/douyin-app-setup.md`](docs/douyin-app-setup.md)
-- [`docs/customer-oauth.md`](docs/customer-oauth.md)
-- [`docs/messaging.md`](docs/messaging.md)
+When `DOUYIN_MCP_BEARER_TOKEN` is set, `/mcp` requires `Authorization: Bearer <token>`.
 
-## Security
+## Official capabilities/scopes
 
-- Never expose Client Secrets, OAuth tokens or browser cookies to the model.
-- Encrypt tenant credentials at rest.
-- Use OAuth `state` and validate webhook authenticity according to Douyin's current documentation.
-- Put write operations behind configurable approval and rate-limit policies.
-- Clearly distinguish official API capabilities from browser fallbacks.
+Typical current capabilities include:
+
+- `user_info` — account profile
+- video list/data capability — authorized account videos
+- `item.comment` — ordinary-account comments
+- `video.comment` — enterprise-account comment management and pinning
+- `video.create.bind` — server-side upload/publish on behalf of the authorized account
+- `data.external.item` — video analytics
+- `data.external.user` — account analytics
+- enterprise/Mini Program IM (`im` / `im.direct_message`, depending product path) — gated private messaging
+
+Douyin changes capability availability and eligibility. Treat the Douyin console plus `douyin_get_authorization_status` and live API responses as the source of truth for the connected account.
+
+## Messaging caveat
+
+The generic MCP message tools are fully implemented in **browser/hybrid mode**. Douyin's official IM path is event-driven and gated; it does not provide a general historical inbox/list API to every new OAuth application. Approved official IM events still feed `douyin_get_events`, while sending an official reply requires webhook identifiers and the exact approved IM product path. The provider boundary is designed so this can be added without changing MCP tool names.
+
+## Video publishing
+
+`douyin_upload_video` uses Douyin's current server-side upload API and `video.create.bind`; videos above 300MB require the chunked upload flow and are rejected by this tool for now. Pass the returned `video_id` to `douyin_publish_video`. Douyin documents a maximum total size of 4GB and recommends chunking above 50MB.
+
+For remote HTTP deployments, `file_path` is on the MCP server host. Put customer media into an Olano-mounted upload/storage path first.
+
+## Events
+
+HTTP mode receives events at `/webhooks/douyin`, normalizes them into a JSONL store, and exposes them through `douyin_get_events`.
+
+`DOUYIN_WEBHOOK_SECRET` is an optional Olano-side HMAC guard. It is **not** a substitute for implementing/validating whatever signature/challenge scheme Douyin requires for the exact webhook product you enable; production deployments should validate that at the integration gateway.
+
+## Olano integration
+
+The server is protocol-compatible with Olano's current MCP integration:
+
+- stdio: configure `command`, command args and env;
+- remote: configure the `/mcp` URL with transport `http`/auto and an optional `Authorization` header;
+- write tools can be gated by Olano HITL/approval policies;
+- vault-backed env/header references should be used instead of literal secrets.
+
+For a shared multi-customer remote service, add tenant-aware credential resolution at the Olano gateway/service layer. The environment-token mode in this repository is appropriate for development and isolated per-customer deployments, not one globally shared token for every customer.
+
+See `docs/olano-integration.md`.
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env
+npm run build
+npm start
+```
+
+See `docs/douyin-app-setup.md`, `docs/customer-oauth.md`, `docs/browser-provider.md`, `docs/messaging.md`, and `docs/olano-integration.md`.
 
 ## License
 

@@ -35,12 +35,16 @@ MCP server for AI agents that operate an **authorized** Douyin account: account/
 One setting controls it:
 
 ```bash
-DOUYIN_PROVIDER=hybrid   # recommended
-# or official
+DOUYIN_PROVIDER=official   # default
+# or hybrid
 # or browser
 ```
 
-**`official`** uses Douyin Open Platform only. **`browser`** uses an authenticated browser bridge via the MIT-licensed `Yht20927/douyin-cli`. **`hybrid`** is recommended: official APIs are preferred for account/videos/comments/publishing/analytics, while DMs can fall back to the customer-authorized browser session when official IM is unavailable.
+**`official`** uses Douyin Open Platform only, under an OAuth grant from the account owner. This is the default and the only sanctioned path.
+
+**`browser`** drives an authenticated Douyin web session through a bridge to the MIT-licensed `Yht20927/douyin-cli`, which this project does not bundle. **`hybrid`** prefers official APIs for account/videos/comments/publishing/analytics and falls back to that browser session for DMs when official IM is unavailable.
+
+> **Read before enabling `browser` or `hybrid`.** Automating an authenticated web session is very likely a breach of Douyin's terms of service and risks termination of the account and of developer access. Use it only on an account you own or are documented as authorized to operate, never to collect data from accounts or users you do not have authorization for, and never described to customers as an official integration. The server prints a warning on stderr when either is enabled. See [`docs/legal-and-compliance.md`](docs/legal-and-compliance.md).
 
 The agent does not select providers per tool call. `douyin_get_authorization_status` reports which capabilities are actually usable.
 
@@ -62,7 +66,7 @@ This server supports **stdio and Streamable HTTP**. It does not need a separate 
       "command": "npx",
       "args": ["-y", "@olano/mcp-douyin"],
       "env": {
-        "DOUYIN_PROVIDER": "hybrid",
+        "DOUYIN_PROVIDER": "official",
         "DOUYIN_ACCESS_TOKEN": "...",
         "DOUYIN_OPEN_ID": "..."
       }
@@ -148,7 +152,27 @@ See `docs/douyin-app-setup.md`, `docs/customer-oauth.md`, `docs/browser-provider
 
 ## Security
 
-To report a vulnerability, see [SECURITY.md](SECURITY.md) — please do not open a public issue.
+To report a vulnerability, see [SECURITY.md](SECURITY.md) — please do not open a public issue, or email <hello@olano.ai>.
+
+## Legal and compliance
+
+Anyone deploying this server takes on obligations that the MIT License does not
+cover. In short:
+
+- **Platform terms.** The `official` provider is the sanctioned path. `browser`
+  and `hybrid` automate an authenticated web session and are very likely a breach
+  of Douyin's terms — opt-in only, own/authorized accounts only.
+- **Personal data.** Comments and DMs are third parties' personal data. Douyin's
+  users are largely in mainland China, so running this server or its model
+  outside China is a cross-border transfer of Chinese personal information and
+  needs a PIPL transfer mechanism. GDPR may apply in parallel.
+- **The event store is plaintext and unbounded.** Apply encryption, retention and
+  deletion before production.
+- **Automated replies** publish model-written text under a real account and may
+  require AI-content labelling on Chinese platforms. Gate write tools behind
+  approval, or set `DOUYIN_ENABLE_WRITE_TOOLS=false`.
+
+Full write-up: [`docs/legal-and-compliance.md`](docs/legal-and-compliance.md).
 
 ## Contributing
 
@@ -166,6 +190,13 @@ npm run build
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 Olano.
 
-Third-party components and their licenses are listed in [NOTICE](NOTICE).
+Third-party components and their licenses are listed in [NOTICE](NOTICE). All
+runtime dependencies are permissively licensed; nothing copyleft is included, and
+the optional browser CLI is invoked as an external tool rather than bundled.
 
-Built and maintained by [Olano](https://olano.ai).
+Built and maintained by [Olano](https://olano.ai). Questions: <hello@olano.ai>.
+
+"Douyin" and "抖音" are trademarks of ByteDance Ltd. and its affiliates. This
+project is independent and is **not** affiliated with, endorsed by, sponsored by
+or certified by ByteDance or Douyin; those names are used only to identify the
+service this software interoperates with.

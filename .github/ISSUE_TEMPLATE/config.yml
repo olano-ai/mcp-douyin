@@ -6,3 +6,6 @@ contact_links:
   - name: Douyin Open Platform documentation
     url: https://developer.open-douyin.com/
     about: Questions about Douyin API permissions and approvals belong with ByteDance.
+  - name: Legal, licensing or data-protection questions
+    url: mailto:hello@olano.ai
+    about: Email the maintainers at hello@olano.ai.

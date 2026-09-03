@@ -24,12 +24,15 @@ npm run dev
 
 | Path | Contents |
 |---|---|
-| `src/index.ts` | MCP server entrypoint (stdio transport) |
+| `src/index.ts` | Entrypoint: config, provider wiring, transport selection |
+| `src/server.ts` | MCP server construction |
+| `src/http.ts` | Streamable HTTP transport, webhook endpoint, health check |
 | `src/config.ts` | Environment-driven runtime configuration |
 | `src/types.ts` | Provider interface and shared types |
-| `src/providers/` | `official` (Douyin Open Platform) and `browser` (stub) providers |
+| `src/providers/` | `official`, `browser` and `hybrid` providers |
+| `src/events/` | Normalized webhook/event store |
 | `src/tools/` | MCP tool registration |
-| `docs/` | Douyin application setup, customer OAuth, messaging notes |
+| `docs/` | Douyin setup, customer OAuth, messaging, browser provider, legal |
 
 ## Design rules
 
@@ -46,6 +49,24 @@ in pull requests:
   rather than silently failing.
 - **Never return credentials.** Access tokens, client secrets and session cookies
   must not appear in tool output, logs or error messages.
+- **Keep unofficial access opt-in.** `official` is the default provider and must
+  stay that way; do not make `browser` or `hybrid` implicit, and do not weaken
+  the warnings around them.
+
+## What we cannot accept
+
+Some contributions will be rejected regardless of quality, because they would
+create legal exposure for everyone who deploys the server:
+
+- Reverse-engineered private Douyin endpoints, request-signing algorithms, or
+  anti-bot/rate-limit bypasses.
+- Code that scrapes accounts, videos or users the operator does not own or have
+  documented authorization for.
+- Code copied from a project whose license is incompatible with MIT, or from any
+  source you do not have the right to contribute.
+
+Read [`docs/legal-and-compliance.md`](docs/legal-and-compliance.md) before
+working on the browser provider or anything that stores user content.
 
 ## Pull requests
 
@@ -61,7 +82,7 @@ in pull requests:
 
 Use the [issue templates](https://github.com/olano-ai/mcp-douyin/issues/new/choose).
 For anything security-sensitive, follow [SECURITY.md](SECURITY.md) instead of
-opening a public issue.
+opening a public issue. For anything else, email <hello@olano.ai>.
 
 ## License
 

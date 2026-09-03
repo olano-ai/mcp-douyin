@@ -23,3 +23,5 @@
 - [ ] No credentials, tokens or cookies are returned in tool output, logs or errors
 - [ ] Capabilities that need an ungranted Douyin permission are reported as unavailable rather than failing silently
 - [ ] `README.md` and `docs/` updated if tools, configuration or provider behaviour changed
+- [ ] No reverse-engineered private endpoints, request signing or anti-bot bypasses; unofficial access stays opt-in
+- [ ] I have the right to contribute this code, and it is offered under the MIT License

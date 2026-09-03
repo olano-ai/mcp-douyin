@@ -1,0 +1,55 @@
+@olano/mcp-douyin
+Copyright (c) 2026 Olano
+
+This product is licensed under the MIT License. See the LICENSE file.
+
+================================================================================
+Third-party components
+================================================================================
+
+This package's published output (`dist/`) depends on the following runtime
+packages. All are distributed under permissive licenses compatible with the MIT
+License. Their full license texts ship inside each package under node_modules.
+
+  @modelcontextprotocol/sdk   MIT      https://github.com/modelcontextprotocol/typescript-sdk
+  express                     MIT      https://github.com/expressjs/express
+  zod                         MIT      https://github.com/colinhacks/zod
+
+Build-time only (not distributed in `dist/`):
+
+  typescript                  Apache-2.0
+  tsx                         MIT
+  @types/node                 MIT
+  @types/express              MIT
+
+At the time of review the full transitive production tree resolved to MIT, ISC,
+BSD-2-Clause and BSD-3-Clause only. No copyleft (GPL/LGPL/AGPL) or
+source-available/non-commercial licenses are present.
+
+================================================================================
+Optional external tool (not bundled)
+================================================================================
+
+The optional browser provider (`DOUYIN_PROVIDER=browser` or `hybrid`) invokes
+an external command-line tool that this project does NOT include, vendor, link
+or redistribute:
+
+  Yht20927/douyin-cli         MIT      https://github.com/Yht20927/douyin-cli
+
+No source code from that project is copied into this repository. It is executed
+as a separate process from a path the operator supplies via
+`DOUYIN_BROWSER_CLI_PATH`, and the operator obtains and installs it themselves
+under its own license terms. It is named here for attribution and transparency.
+
+================================================================================
+Trademarks
+================================================================================
+
+"Douyin" and "抖音" are trademarks of Beijing Microlive Vision Technology Co.,
+Ltd. / ByteDance Ltd. and their affiliates. "Tampermonkey" is a trademark of its
+respective owner.
+
+This project is an independent, community-maintained integration. It is not
+affiliated with, endorsed, sponsored by, or certified by ByteDance, Douyin, or
+any of their affiliates. Third-party names and marks are used solely to
+identify the services this software interoperates with (nominative use).

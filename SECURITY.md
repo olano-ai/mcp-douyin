@@ -17,6 +17,8 @@ Report vulnerabilities privately through GitHub:
 3. Include reproduction steps, affected version or commit, and the impact you
    observed.
 
+If you cannot use GitHub advisories, email <hello@olano.ai> instead.
+
 You can expect an initial response within 7 days. If a fix is required, we will
 coordinate a disclosure timeline with you before publishing details.
 
@@ -43,6 +45,14 @@ If you deploy this server, note that it is credential-handling software:
 - Encrypt tenant credentials at rest and isolate them per customer account — do
   not share one static environment token across tenants.
 - Validate the OAuth `state` parameter and verify webhook authenticity against
-  Douyin's current documentation.
-- Put write tools (`douyin_reply_comment`, `douyin_send_message`) behind approval
-  and rate-limit policies.
+  Douyin's current documentation. `DOUYIN_WEBHOOK_SECRET` is an Olano-side HMAC
+  guard, not a Douyin signature check.
+- Put write tools (`douyin_reply_comment`, `douyin_reply_message`,
+  `douyin_publish_video`) behind approval and rate-limit policies, or disable
+  them with `DOUYIN_ENABLE_WRITE_TOOLS=false`.
+- Treat the event store as personal data at rest. It is plaintext JSONL with no
+  retention limit, and webhook payloads can contain message content.
+
+Data-protection obligations that come with deploying this server — PIPL
+cross-border transfer, GDPR, retention — are covered in
+[docs/legal-and-compliance.md](docs/legal-and-compliance.md).

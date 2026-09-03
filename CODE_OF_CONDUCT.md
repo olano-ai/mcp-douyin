@@ -59,8 +59,7 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the maintainers of this repository by contacting a member of the
-[olano-ai](https://github.com/olano-ai) organization directly through GitHub.
+reported to the maintainers of this repository at hello@olano.ai.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

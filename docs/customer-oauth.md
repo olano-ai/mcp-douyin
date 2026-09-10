@@ -1,33 +1,132 @@
-# Customer OAuth flow
+# Customer OAuth and shared-service deployment
 
-## Customer experience
+The HTTP server has a multi-user mode for a shared Olano deployment. Each
+connection gets its own Douyin OAuth grant, MCP bearer token and event store.
+Static `DOUYIN_ACCESS_TOKEN`/`DOUYIN_OPEN_ID` environment variables remain
+available for local development and isolated single-customer deployments.
 
-1. Customer clicks **Connect Douyin** in Olano.
-2. Olano redirects to Douyin OAuth with requested scopes and a cryptographically random `state`.
-3. Customer logs in/scans the Douyin QR code and approves access.
-4. Douyin redirects to Olano's HTTPS callback with an authorization code.
-5. Olano validates `state`, exchanges the code for tokens, and stores the token set encrypted for that customer/account.
-6. The MCP receives a tenant-scoped credential context (or, for a simple single-tenant deployment, environment variables).
-
-The customer should never give Olano their Douyin password.
-
-## Development environment
-
-For a single test account:
+## 1. Configure the shared service
 
 ```bash
-DOUYIN_ACCESS_TOKEN=act.xxx
-DOUYIN_REFRESH_TOKEN=...
-DOUYIN_OPEN_ID=...
-DOUYIN_SCOPES=user_info,video.data,video.comment,video.create.bind,data.external.user
+DOUYIN_PROVIDER=official
+DOUYIN_TRANSPORT=http
+DOUYIN_MULTI_USER=true
+DOUYIN_HTTP_HOST=0.0.0.0
+DOUYIN_HTTP_PORT=8787
+
+DOUYIN_PUBLIC_BASE_URL=https://douyin-mcp.example.com
+DOUYIN_OAUTH_REDIRECT_URI=https://douyin-mcp.example.com/oauth/douyin/callback
+DOUYIN_CLIENT_KEY=<Douyin Client Key>
+DOUYIN_CLIENT_SECRET=<Douyin Client Secret>
+DOUYIN_OAUTH_SCOPES=user_info,video.list,video.comment
+
+DOUYIN_CONNECTION_ADMIN_TOKEN=<at least 32 random characters>
+DOUYIN_CREDENTIAL_ENCRYPTION_KEY=<32 random bytes as hex or base64>
+DOUYIN_CONNECTION_STORE_PATH=/data/douyin-connections.json
 ```
 
-Then call `douyin_get_authorization_status` first.
+Generate two different secrets:
 
-## Production
+```bash
+openssl rand -hex 32
+openssl rand -hex 32
+```
 
-- Encrypt access/refresh tokens at rest.
-- Refresh tokens server-side.
-- Never return tokens from MCP tools.
-- Keep account authorization separate per Olano tenant.
-- Record write actions in an audit trail.
+Use one output for `DOUYIN_CONNECTION_ADMIN_TOKEN` and the other for
+`DOUYIN_CREDENTIAL_ENCRYPTION_KEY`. Do not rotate the encryption key without
+decrypting and re-encrypting the existing records first.
+
+The callback value must exactly equal
+`DOUYIN_PUBLIC_BASE_URL + /oauth/douyin/callback` and must also be registered in
+the Douyin console.
+
+## 2. Provision a customer connection
+
+Only the Olano backend calls the connection management API. Never expose the
+admin token to a browser or an MCP client.
+
+```bash
+curl -X POST https://douyin-mcp.example.com/connections \
+  -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"connection_id":"opaque-olano-connection-id"}'
+```
+
+The response contains:
+
+```json
+{
+  "connection_id": "opaque-olano-connection-id",
+  "authorization_url": "https://douyin-mcp.example.com/oauth/douyin/start?setup_token=...",
+  "mcp_url": "https://douyin-mcp.example.com/mcp",
+  "mcp_bearer_token": "..."
+}
+```
+
+- Store `mcp_bearer_token` in the Olano vault. It is returned only when the
+  connection is created.
+- Open `authorization_url` in the customer's browser.
+- The setup token and OAuth state are one-time credentials and are stored only
+  as SHA-256 hashes.
+- After the customer approves access, Douyin redirects to the MCP callback. The
+  server exchanges the code and AES-256-GCM encrypts the access and refresh
+  tokens at rest.
+
+Poll status from the Olano backend:
+
+```bash
+curl https://douyin-mcp.example.com/connections/opaque-olano-connection-id \
+  -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN"
+```
+
+The status response never returns Douyin tokens or the full `open_id`.
+
+## 3. Connect the customer's Olano agent
+
+Every customer uses the same MCP URL but a different bearer token:
+
+```json
+{
+  "url": "https://douyin-mcp.example.com/mcp",
+  "transport": "http",
+  "headers": {
+    "Authorization": "Bearer ${vault:customer_douyin_mcp_token}"
+  }
+}
+```
+
+The bearer token selects exactly one encrypted Douyin grant. MCP sessions are
+bound to that connection, so a token from another customer cannot reuse the
+session ID.
+
+## 4. Refresh, reconnect and disconnect
+
+The server refreshes an access token shortly before expiry. To renew the
+refresh token too, obtain Douyin's separate `renew_refresh_token` capability and
+set `DOUYIN_RENEW_REFRESH_TOKEN=true`. Douyin currently limits refresh-token
+renewal and eventually requires the customer to authorize again.
+
+Create a new authorization link without changing the customer's MCP token:
+
+```bash
+curl -X POST https://douyin-mcp.example.com/connections/opaque-olano-connection-id/reconnect \
+  -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN"
+```
+
+Delete the connection and its event file:
+
+```bash
+curl -X DELETE https://douyin-mcp.example.com/connections/opaque-olano-connection-id \
+  -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN"
+```
+
+An `unauthorize` or `contract_unauthorize` Douyin webhook also clears the stored
+grant and closes active MCP sessions for that customer.
+
+## Storage limits
+
+The bundled encrypted JSON store is suitable for one service process with a
+persistent encrypted volume. Do not run multiple replicas against the same
+file. A horizontally scaled production service should replace it with a
+transactional database or secret-vault adapter while keeping the same
+per-connection isolation model.

@@ -95,6 +95,33 @@ POST            http://host:8787/webhooks/douyin
 
 When `DOUYIN_MCP_BEARER_TOKEN` is set, `/mcp` requires `Authorization: Bearer <token>`.
 
+### Shared multi-customer HTTP service
+
+Set `DOUYIN_MULTI_USER=true` to enable the built-in customer OAuth flow. Olano
+provisions a connection through the admin-only `/connections` endpoint, opens
+the returned Douyin authorization URL for the customer, and stores the returned
+per-connection MCP bearer token in that customer's vault. OAuth credentials are
+AES-256-GCM encrypted at rest, MCP sessions are tenant-bound, access tokens are
+refreshed server-side, and webhook events are stored separately per connection.
+
+```bash
+DOUYIN_PROVIDER=official
+DOUYIN_TRANSPORT=http
+DOUYIN_MULTI_USER=true
+DOUYIN_PUBLIC_BASE_URL=https://douyin-mcp.example.com
+DOUYIN_OAUTH_REDIRECT_URI=https://douyin-mcp.example.com/oauth/douyin/callback
+DOUYIN_CLIENT_KEY=...
+DOUYIN_CLIENT_SECRET=...
+DOUYIN_OAUTH_SCOPES=user_info,video.list,video.comment
+DOUYIN_CONNECTION_ADMIN_TOKEN=...
+DOUYIN_CREDENTIAL_ENCRYPTION_KEY=...
+DOUYIN_CONNECTION_STORE_PATH=/data/douyin-connections.json
+```
+
+See [`docs/customer-oauth.md`](docs/customer-oauth.md) for provisioning,
+reconnect and deletion calls. The bundled JSON store is single-process; use an
+external transactional store before running multiple replicas.
+
 ## Official capabilities/scopes
 
 Typical current capabilities include:
@@ -107,12 +134,22 @@ Typical current capabilities include:
 - `data.external.item` — video analytics
 - `data.external.user` — account analytics
 - enterprise/Mini Program IM (`im` / `im.direct_message`, depending product path) — gated private messaging
+- `renew_refresh_token` — optional refresh-token renewal; separate approval and limited renewals
 
 Douyin changes capability availability and eligibility. Treat the Douyin console plus `douyin_get_authorization_status` and live API responses as the source of truth for the connected account.
 
 ## Messaging caveat
 
-The generic MCP message tools are fully implemented in **browser/hybrid mode**. Douyin's official IM path is event-driven and gated; it does not provide a general historical inbox/list API to every new OAuth application. Approved official IM events still feed `douyin_get_events`, while sending an official reply requires webhook identifiers and the exact approved IM product path. The provider boundary is designed so this can be added without changing MCP tool names.
+The generic MCP message tools are fully implemented in **browser/hybrid mode**,
+which is not allowed by shared multi-user mode. Douyin's official IM path is
+event-driven and gated; it does not provide a general historical inbox/list API
+to every new OAuth application. Approved official IM events feed
+`douyin_get_events`, while an official reply requires the exact approved IM
+product, eligible enterprise/linked account, webhook identifiers, response
+window and send limits. OAuth login alone does not unlock DMs.
+
+Douyin's public account API reads profile information; this project does not
+claim or expose an official profile-update API.
 
 ## Video publishing
 
@@ -124,7 +161,10 @@ For remote HTTP deployments, `file_path` is on the MCP server host. Put customer
 
 HTTP mode receives events at `/webhooks/douyin`, normalizes them into a JSONL store, and exposes them through `douyin_get_events`.
 
-`DOUYIN_WEBHOOK_SECRET` is an optional Olano-side HMAC guard. It is **not** a substitute for implementing/validating whatever signature/challenge scheme Douyin requires for the exact webhook product you enable; production deployments should validate that at the integration gateway.
+The HTTP server answers Douyin's `verify_webhook` challenge and validates the
+official `X-Douyin-Signature` when a Client Secret is configured; validation is
+mandatory in multi-user mode. `DOUYIN_WEBHOOK_SECRET` remains an optional second
+Olano-side HMAC guard for a trusted gateway.
 
 ## Olano integration
 
@@ -135,7 +175,10 @@ The server is protocol-compatible with Olano's current MCP integration:
 - write tools can be gated by Olano HITL/approval policies;
 - vault-backed env/header references should be used instead of literal secrets.
 
-For a shared multi-customer remote service, add tenant-aware credential resolution at the Olano gateway/service layer. The environment-token mode in this repository is appropriate for development and isolated per-customer deployments, not one globally shared token for every customer.
+For a shared multi-customer remote service, use `DOUYIN_MULTI_USER=true` or add
+equivalent tenant-aware credential resolution at the Olano gateway. The
+environment-token mode is appropriate for development and isolated
+per-customer deployments, not one globally shared token for every customer.
 
 See `docs/olano-integration.md`.
 

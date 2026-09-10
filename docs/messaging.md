@@ -4,9 +4,31 @@ Douyin messaging permissions have changed over time and differ by application/ac
 
 ## Official path
 
-Use Douyin's currently approved enterprise/Mini Program messaging capability for the connected application and account. Receive message events through Douyin webhooks, normalize them into your backend, and call the approved send/reply API from your server.
+Use Douyin's currently approved enterprise/linked Mini Program messaging
+capability for the connected application and account. Receive message events
+through Douyin webhooks, normalize them into your backend, and call the exact
+approved send/reply API from your server.
 
-The current public Open Platform permission catalog still lists enterprise-account `im` capability, while Mini Program/enterprise-institution account documentation has its own messaging authorization flow. Confirm the exact capability available to the application in the Douyin console before enabling it.
+The current public documentation lists `im.direct_message` for message events
+and sending, but eligibility is narrow. The documented Mini Program path says
+new applications may be unable to open the capability without Douyin operations
+approval, the operating account must be an eligible enterprise/brand/employee
+account linked to the Mini Program, and replies are constrained by webhook
+identifiers, time windows and send limits. Confirm the exact product available
+to the application in the Douyin console before enabling it.
+
+This is not a historical inbox API. In official mode today:
+
+- `douyin_get_events` returns customer-isolated IM webhooks received after the
+  integration was configured;
+- `douyin_list_conversations` and `douyin_get_messages` report that a general
+  inbox is unavailable;
+- `douyin_reply_message` remains unavailable until the exact approved send API
+  and its webhook identifiers are represented in the provider interface.
+
+Do not market official mode as full DM management unless Douyin has approved
+that product for the Olano application and the implementation has been updated
+for its exact constraints.
 
 ## Browser fallback
 

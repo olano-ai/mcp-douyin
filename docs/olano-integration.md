@@ -46,21 +46,40 @@ with transport `http` (or auto) and:
 
 Olano's modern remote MCP path resolves to Streamable HTTP. Do not configure this endpoint as legacy `sse`.
 
+For one shared service serving multiple Olano customers, enable
+`DOUYIN_MULTI_USER=true` instead of using one global MCP bearer token. The Olano
+backend provisions `/connections`, sends the authorization URL to the customer,
+stores that connection's MCP bearer token in the customer vault, and attaches
+it to the remote MCP configuration. See
+[`customer-oauth.md`](customer-oauth.md).
+
 ## Provider mode
 
-For the dashboard I recommend presenting three choices:
+For isolated development deployments the available choices are:
 
-- **Recommended (Hybrid)** — official API first; browser for DMs/fallbacks.
-- **Official API only** — no browser session permitted.
+- **Recommended (Official API only)** — sanctioned Douyin Open Platform APIs.
+- **Hybrid** — official API first; browser for DMs/fallbacks, with substantial terms and account risk.
 - **Browser session only** — no Douyin developer API required; unofficial and less robust.
 
 Store that selection as `DOUYIN_PROVIDER=hybrid|official|browser`. The agent itself should not choose the transport/provider on each call.
 
+Shared multi-user mode deliberately requires `DOUYIN_PROVIDER=official`; browser
+sessions cannot be safely isolated or represented as an approved Douyin OAuth
+capability.
+
 ## Credentials and multi-tenancy
 
-The repository's environment-token mode is convenient for development and an isolated Olano deployment. A production shared service should resolve Douyin credentials from the authenticated Olano tenant/account context before tool execution. Never use one global Douyin access token for multiple customers.
+The repository's environment-token mode is convenient for development and an
+isolated Olano deployment. A production shared service can use the bundled
+tenant-aware connection mode or provide equivalent credential resolution in
+the Olano gateway. Never use one global Douyin access token for multiple
+customers.
 
-A practical first production deployment is one MCP process/container per connected customer workspace. That already aligns well with Olano's isolated deployment model and avoids building a tenant-routing protocol into MCP itself.
+A practical alternative is one MCP process/container per connected customer
+workspace. That aligns with Olano's isolated deployment model and avoids a
+shared connection store. The bundled multi-user JSON store must run as one
+replica on a persistent encrypted volume; use a transactional shared store
+before horizontally scaling it.
 
 ## Write approvals
 

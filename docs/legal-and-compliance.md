@@ -131,8 +131,9 @@ Two known characteristics to account for:
   transcript logging downstream. Filter or redact at the gateway if that is not
   acceptable, and prefer disabling verbose transcript retention.
 - **The event store is plaintext and unbounded.** `/webhooks/douyin` appends
-  whole event payloads — which can include message content — to a JSONL file
-  (`DOUYIN_EVENT_STORE_PATH`, default `.douyin-events.jsonl`). There is no
+  whole event payloads — which can include message content — to JSONL. In
+  single-account mode this is `DOUYIN_EVENT_STORE_PATH`; multi-user mode uses a
+  separate derived file per connection. There is no
   encryption, redaction, retention limit or deletion routine. Storage limitation
   and security obligations under PIPL and GDPR are therefore **not** satisfied by
   the default configuration. Put the file on encrypted storage, apply a retention
@@ -143,9 +144,11 @@ Two known characteristics to account for:
 ### Multi-tenancy
 
 The environment-variable credential model is for development and single-account
-deployments. A shared service must resolve credentials per tenant and isolate
-event stores per tenant — otherwise one customer's messages become reachable
-through another customer's session.
+deployments. Shared mode encrypts credentials per connection, selects them with
+a hashed per-connection MCP bearer token, binds MCP sessions to that connection,
+and isolates event files by connection. The bundled JSON store is not safe for
+multiple server replicas; horizontally scaled deployments need a transactional
+shared store with equivalent tenant isolation.
 
 ## 5. Automated replies and AI content labelling
 

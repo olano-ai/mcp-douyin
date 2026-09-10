@@ -20,6 +20,7 @@ interface ConnectionRecord {
   createdAt: string;
   updatedAt: string;
   connectedAt?: string;
+  requestedScopes?: string[];
 }
 
 interface StoreFile {
@@ -43,6 +44,7 @@ export interface ConnectionStatus {
   createdAt: string;
   updatedAt: string;
   connectedAt?: string;
+  requestedScopes: string[];
 }
 
 export interface ResolvedConnection {
@@ -120,7 +122,7 @@ export class ConnectionStore {
     return JSON.parse(plaintext) as DouyinCredentials;
   }
 
-  async create(requestedId?: string): Promise<CreatedConnection> {
+  async create(requestedId: string | undefined, requestedScopes: string[]): Promise<CreatedConnection> {
     return this.exclusive(async () => {
       const store = await this.read();
       const connectionId = requestedId?.trim() || randomUUID();
@@ -134,14 +136,15 @@ export class ConnectionStore {
         setupTokenHash: hash(setupToken),
         mcpBearerTokenHash: hash(mcpBearerToken),
         createdAt: now,
-        updatedAt: now
+        updatedAt: now,
+        requestedScopes
       });
       await this.write(store);
       return { connectionId, setupToken, mcpBearerToken };
     });
   }
 
-  async prepareReconnect(connectionId: string): Promise<string> {
+  async prepareReconnect(connectionId: string, requestedScopes: string[]): Promise<string> {
     return this.exclusive(async () => {
       const store = await this.read();
       const record = store.connections.find(item => item.id === connectionId);
@@ -150,13 +153,14 @@ export class ConnectionStore {
       record.setupTokenHash = hash(setupToken);
       delete record.oauthStateHash;
       delete record.oauthStateExpiresAt;
+      record.requestedScopes = requestedScopes;
       record.updatedAt = new Date().toISOString();
       await this.write(store);
       return setupToken;
     });
   }
 
-  async beginAuthorization(setupToken: string): Promise<{ connectionId: string; state: string }> {
+  async beginAuthorization(setupToken: string): Promise<{ connectionId: string; state: string; requestedScopes: string[] }> {
     return this.exclusive(async () => {
       const store = await this.read();
       const record = store.connections.find(item => item.setupTokenHash === hash(setupToken));
@@ -166,7 +170,7 @@ export class ConnectionStore {
       record.oauthStateExpiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       record.updatedAt = new Date().toISOString();
       await this.write(store);
-      return { connectionId: record.id, state };
+      return { connectionId: record.id, state, requestedScopes: record.requestedScopes ?? [] };
     });
   }
 
@@ -247,7 +251,8 @@ export class ConnectionStore {
         refreshTokenExpiresAt: credentials?.refreshTokenExpiresAt,
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
-        connectedAt: record.connectedAt
+        connectedAt: record.connectedAt,
+        requestedScopes: record.requestedScopes ?? []
       };
     });
   }

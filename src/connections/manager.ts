@@ -42,8 +42,19 @@ export class ConnectionManager {
     return url.toString();
   }
 
-  async provision(connectionId?: string): Promise<ProvisionedConnection> {
-    const created = await this.store.create(connectionId);
+  private requestedScopes(scopes?: string[]): string[] {
+    const selected = scopes ?? this.config.oauthScopes;
+    if (selected.length < 1 || selected.length > 3) throw new Error("Request between 1 and 3 Douyin OAuth scopes");
+    if (!selected.includes("user_info")) throw new Error("Requested Douyin scopes must include user_info");
+    const unique = [...new Set(selected)];
+    if (unique.length !== selected.length) throw new Error("Requested Douyin scopes must be unique");
+    const denied = selected.filter(scope => !this.config.oauthScopes.includes(scope));
+    if (denied.length) throw new Error(`Requested Douyin scope is not allowed: ${denied.join(", ")}`);
+    return selected;
+  }
+
+  async provision(connectionId?: string, scopes?: string[]): Promise<ProvisionedConnection> {
+    const created = await this.store.create(connectionId, this.requestedScopes(scopes));
     return {
       connectionId: created.connectionId,
       authorizationUrl: this.setupUrl(created.setupToken),
@@ -52,13 +63,13 @@ export class ConnectionManager {
     };
   }
 
-  async reconnect(connectionId: string): Promise<string> {
-    return this.setupUrl(await this.store.prepareReconnect(connectionId));
+  async reconnect(connectionId: string, scopes?: string[]): Promise<string> {
+    return this.setupUrl(await this.store.prepareReconnect(connectionId, this.requestedScopes(scopes)));
   }
 
   async beginAuthorization(setupToken: string): Promise<string> {
-    const { state } = await this.store.beginAuthorization(setupToken);
-    return this.oauth.authorizationUrl(state);
+    const { state, requestedScopes } = await this.store.beginAuthorization(setupToken);
+    return this.oauth.authorizationUrl(state, requestedScopes);
   }
 
   async completeAuthorization(code: string, state: string): Promise<string> {

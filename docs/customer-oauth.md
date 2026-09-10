@@ -18,7 +18,7 @@ DOUYIN_PUBLIC_BASE_URL=https://douyin-mcp.example.com
 DOUYIN_OAUTH_REDIRECT_URI=https://douyin-mcp.example.com/oauth/douyin/callback
 DOUYIN_CLIENT_KEY=<Douyin Client Key>
 DOUYIN_CLIENT_SECRET=<Douyin Client Secret>
-DOUYIN_OAUTH_SCOPES=user_info,video.list,video.comment
+DOUYIN_OAUTH_SCOPES=user_info,video.list,video.comment,video.create.bind,data.external.item,data.external.user
 
 DOUYIN_CONNECTION_ADMIN_TOKEN=<at least 32 random characters>
 DOUYIN_CREDENTIAL_ENCRYPTION_KEY=<32 random bytes as hex or base64>
@@ -49,7 +49,10 @@ admin token to a browser or an MCP client.
 curl -X POST https://douyin-mcp.example.com/connections \
   -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"connection_id":"opaque-olano-connection-id"}'
+  -d '{
+    "connection_id":"opaque-olano-connection-id",
+    "scopes":["user_info","video.list","video.comment"]
+  }'
 ```
 
 The response contains:
@@ -65,6 +68,9 @@ The response contains:
 
 - Store `mcp_bearer_token` in the Olano vault. It is returned only when the
   connection is created.
+- `scopes` must contain 1-3 unique entries, include `user_info`, and be a subset
+  of the server's `DOUYIN_OAUTH_SCOPES` allowlist. Provision separate,
+  contextual authorization when a customer later enables another feature.
 - Open `authorization_url` in the customer's browser.
 - The setup token and OAuth state are one-time credentials and are stored only
   as SHA-256 hashes.
@@ -110,7 +116,9 @@ Create a new authorization link without changing the customer's MCP token:
 
 ```bash
 curl -X POST https://douyin-mcp.example.com/connections/opaque-olano-connection-id/reconnect \
-  -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN"
+  -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"scopes":["user_info","video.create.bind"]}'
 ```
 
 Delete the connection and its event file:

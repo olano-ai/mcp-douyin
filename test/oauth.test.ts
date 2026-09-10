@@ -33,6 +33,9 @@ test("Douyin OAuth builds the documented authorization request and exchanges for
   assert.equal(authorization.searchParams.get("scope"), "user_info,video.list");
   assert.equal(authorization.searchParams.get("state"), "state-value");
 
+  const leastPrivilege = new URL(client.authorizationUrl("state-value-2", ["user_info"]));
+  assert.equal(leastPrivilege.searchParams.get("scope"), "user_info");
+
   const token = await client.exchangeCode("one-time-code");
   assert.equal(token.openId, "open.test");
   assert.deepEqual(token.scopes, ["user_info", "video.list"]);

@@ -20,7 +20,7 @@ test("connection credentials are encrypted and resolved by a per-connection bear
   try {
     const path = join(directory, "connections.json");
     const store = new ConnectionStore(path, Buffer.alloc(32, 7).toString("base64"));
-    const created = await store.create("olano-user-1");
+    const created = await store.create("olano-user-1", ["user_info", "video.list"]);
     const { state } = await store.beginAuthorization(created.setupToken);
     const connectionId = await store.consumeAuthorizationState(state);
     await store.completeAuthorization(connectionId, credentials);
@@ -44,8 +44,8 @@ test("OAuth state is one-time and webhook lookup remains tenant-scoped", async (
   const directory = await mkdtemp(join(tmpdir(), "douyin-connections-"));
   try {
     const store = new ConnectionStore(join(directory, "connections.json"), Buffer.alloc(32, 8).toString("hex"));
-    const first = await store.create("tenant-a");
-    const second = await store.create("tenant-b");
+    const first = await store.create("tenant-a", ["user_info"]);
+    const second = await store.create("tenant-b", ["user_info"]);
     const firstState = (await store.beginAuthorization(first.setupToken)).state;
     const secondState = (await store.beginAuthorization(second.setupToken)).state;
     await store.completeAuthorization(await store.consumeAuthorizationState(firstState), credentials);

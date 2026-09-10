@@ -112,7 +112,7 @@ DOUYIN_PUBLIC_BASE_URL=https://douyin-mcp.example.com
 DOUYIN_OAUTH_REDIRECT_URI=https://douyin-mcp.example.com/oauth/douyin/callback
 DOUYIN_CLIENT_KEY=...
 DOUYIN_CLIENT_SECRET=...
-DOUYIN_OAUTH_SCOPES=user_info,video.list,video.comment
+DOUYIN_OAUTH_SCOPES=user_info,video.list,video.comment,video.create.bind,data.external.item,data.external.user
 DOUYIN_CONNECTION_ADMIN_TOKEN=...
 DOUYIN_CREDENTIAL_ENCRYPTION_KEY=...
 DOUYIN_CONNECTION_STORE_PATH=/data/douyin-connections.json
@@ -121,6 +121,10 @@ DOUYIN_CONNECTION_STORE_PATH=/data/douyin-connections.json
 See [`docs/customer-oauth.md`](docs/customer-oauth.md) for provisioning,
 reconnect and deletion calls. The bundled JSON store is single-process; use an
 external transactional store before running multiple replicas.
+
+`DOUYIN_OAUTH_SCOPES` is an operator allowlist. Each connection request selects
+1-3 unique scopes from it (including `user_info`) so customers see contextual,
+least-privilege consent rather than every approved capability at once.
 
 ## Official capabilities/scopes
 

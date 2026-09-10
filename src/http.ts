@@ -139,7 +139,8 @@ export async function startHttpServer(config: Config, provider: DouyinProvider, 
     app.post("/connections", async (req, res) => {
       if (!adminAuthorized(config, req)) { res.status(401).json({ error: "Unauthorized" }); return; }
       try {
-        const provisioned = await manager.provision(typeof req.body?.connection_id === "string" ? req.body.connection_id : undefined);
+        const scopes = Array.isArray(req.body?.scopes) && req.body.scopes.every((scope: unknown) => typeof scope === "string") ? req.body.scopes as string[] : undefined;
+        const provisioned = await manager.provision(typeof req.body?.connection_id === "string" ? req.body.connection_id : undefined, scopes);
         res.status(201).set("cache-control", "no-store").json({
           connection_id: provisioned.connectionId,
           authorization_url: provisioned.authorizationUrl,
@@ -162,7 +163,8 @@ export async function startHttpServer(config: Config, provider: DouyinProvider, 
     app.post("/connections/:connectionId/reconnect", async (req, res) => {
       if (!adminAuthorized(config, req)) { res.status(401).json({ error: "Unauthorized" }); return; }
       try {
-        res.set("cache-control", "no-store").json({ authorization_url: await manager.reconnect(req.params.connectionId) });
+        const scopes = Array.isArray(req.body?.scopes) && req.body.scopes.every((scope: unknown) => typeof scope === "string") ? req.body.scopes as string[] : undefined;
+        res.set("cache-control", "no-store").json({ authorization_url: await manager.reconnect(req.params.connectionId, scopes) });
       } catch (error) {
         res.status(404).json({ error: error instanceof Error ? error.message : String(error) });
       }

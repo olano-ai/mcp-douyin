@@ -60,11 +60,11 @@ async function formRequest(fetchImpl: typeof fetch, path: string, fields: Record
 export class DouyinOAuthClient {
   constructor(private readonly options: DouyinOAuthOptions, private readonly fetchImpl: typeof fetch = fetch) {}
 
-  authorizationUrl(state: string): string {
+  authorizationUrl(state: string, requestedScopes = this.options.scopes): string {
     const url = new URL("/platform/oauth/connect/", API);
     url.searchParams.set("client_key", this.options.clientKey);
     url.searchParams.set("response_type", "code");
-    url.searchParams.set("scope", this.options.scopes.join(","));
+    url.searchParams.set("scope", requestedScopes.join(","));
     url.searchParams.set("redirect_uri", this.options.redirectUri);
     url.searchParams.set("state", state);
     return url.toString();

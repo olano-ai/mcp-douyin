@@ -195,7 +195,12 @@ npm run build
 npm start
 ```
 
-See `docs/douyin-app-setup.md`, `docs/customer-oauth.md`, `docs/browser-provider.md`, `docs/messaging.md`, and `docs/olano-integration.md`.
+**New here?** [`docs/connect-your-douyin.md`](docs/connect-your-douyin.md) is a bilingual
+(English / 中文) step-by-step walkthrough of registering the developer application,
+applying for capabilities, running the OAuth flow and obtaining the access/refresh
+tokens this server needs.
+
+See also `docs/douyin-app-setup.md`, `docs/customer-oauth.md`, `docs/browser-provider.md`, `docs/messaging.md`, and `docs/olano-integration.md`.
 
 ## Security
 

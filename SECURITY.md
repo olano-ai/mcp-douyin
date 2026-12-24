@@ -145,8 +145,9 @@ weekly updates for npm dependencies and for the pinned action SHAs.
 The package declares no `install`, `postinstall` or `prepare` script, so
 installing it runs no code, and `scripts/check-package.mjs` checks before each
 release that only `dist/`, the README, the changelog, the license and the notice
-are published. Releases are published from GitHub Actions with npm provenance,
-from a tag that must be on `main`.
+are published. Releases are published from GitHub Actions through npm trusted
+publishing, with provenance, from a tag that must be on `main`. No npm token is
+stored in the repository.
 
 ## Repository settings
 
@@ -164,5 +165,6 @@ file here can enforce them. A maintainer should confirm all of these:
   the runners until a maintainer has looked at it.
 - **Actions: workflow permissions set to read-only by default.** Each workflow
   already declares what it needs; this covers one that forgets.
-- **The `npm` environment** holds the publishing credential and is limited to
-  tags, with a required reviewer.
+- **The `npm` environment** exists, is limited to `v*` tags and has a required
+  reviewer. With npm trusted publishing configured for `publish.yml`, it holds no
+  secret.

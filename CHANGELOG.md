@@ -5,7 +5,7 @@ Notable changes to this project are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). While the version is below 1.0, a
 minor release may change behaviour; such changes are listed under "Changed".
 
-## 0.2.0 (unreleased)
+## 0.2.0
 
 First public release.
 

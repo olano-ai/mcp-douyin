@@ -55,9 +55,25 @@ jobs:
       - run: node scripts/check-package.mjs
       - run: npm audit --audit-level=high
 
+      # npm attaches a trusted publisher only to a package that already exists, so the first
+      # version is published by a maintainer and tagged afterwards. For a version that is already
+      # on npm, this run checks the tag and the gate and publishes nothing.
+      - name: Check whether this version is already on npm
+        id: registry
+        run: |
+          version="${RELEASE_TAG#v}"
+          if curl --fail --silent --show-error --output /dev/null \
+            "https://registry.npmjs.org/@olano%2Fmcp-douyin/${version}"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::@olano/mcp-douyin@${version} is already on npm. Nothing to publish."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Trusted publishing (OIDC) is used when the package has a trusted publisher on npm. The
-      # token only bootstraps the first release, before the package exists to configure one.
+      # token is a fallback for a repository that has not configured one yet.
       - name: Publish
+        if: steps.registry.outputs.published != 'true'
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

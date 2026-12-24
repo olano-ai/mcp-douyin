@@ -110,6 +110,13 @@ Maintainers only. Bump `version` in `package.json` (and the lockfile, with
 the tag is on `main` and matches `package.json`, runs the full gate and publishes
 to npm with provenance. It runs in the `npm` GitHub environment.
 
+The workflow signs in to npm through
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token
+is stored in GitHub. npm attaches a trusted publisher only to a package that
+already exists, which is why the first version was published by a maintainer and
+tagged afterwards: for a version that is already on npm, the workflow checks the
+tag and the gate and publishes nothing.
+
 ## License
 
 By contributing, you agree that your contributions are licensed under the

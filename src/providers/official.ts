@@ -1,5 +1,5 @@
-import { readFile, stat } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { basename, isAbsolute, relative } from 'node:path';
 import type { Config } from '../config.js';
 import type {
   AccountMetricsInput,
@@ -22,7 +22,18 @@ import type {
 import type { EventStore } from '../events/store.js';
 
 const API = 'https://open.douyin.com';
+const SINGLE_REQUEST_UPLOAD_LIMIT = 300 * 1024 * 1024;
 type Json = Record<string, any>;
+
+/** Douyin answers JSON; a gateway in between may not. Keep the status and never echo the body. */
+function parseJson(text: string, status: number): Json {
+  if (!text) return {};
+  try {
+    return JSON.parse(text) as Json;
+  } catch {
+    throw new Error(`Douyin API returned a non-JSON response (HTTP ${status})`);
+  }
+}
 
 export class OfficialDouyinProvider implements DouyinProvider {
   readonly kind = 'official' as const;
@@ -90,10 +101,15 @@ export class OfficialDouyinProvider implements DouyinProvider {
       },
       {
         capability: 'content.upload',
-        available: configured && scope('video.create.bind'),
+        available: configured && scope('video.create.bind') && this.uploadsAllowed(),
         official: true,
         provider: this.kind,
         scope: 'video.create.bind',
+        notes: this.config.uploadDir
+          ? 'Reads files inside DOUYIN_UPLOAD_DIR only'
+          : this.uploadsAllowed()
+            ? 'Reads any file the server process can read; set DOUYIN_UPLOAD_DIR to confine it'
+            : 'Disabled over HTTP until DOUYIN_UPLOAD_DIR is set',
       },
       {
         capability: 'content.publish',
@@ -160,8 +176,7 @@ export class OfficialDouyinProvider implements DouyinProvider {
     if (!headers.has('content-type') && init.body) headers.set('content-type', 'application/json');
     const res = await fetch(url, { ...init, headers });
     const text = await res.text();
-    const body = text ? (JSON.parse(text) as Json) : {};
-    return this.check(body, res.status);
+    return this.check(parseJson(text, res.status), res.status);
   }
 
   async getAccount(): Promise<unknown> {
@@ -171,7 +186,7 @@ export class OfficialDouyinProvider implements DouyinProvider {
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body,
     });
-    const json = JSON.parse(await res.text()) as Json;
+    const json = parseJson(await res.text(), res.status);
     return this.check(json, res.status).data ?? json;
   }
 
@@ -301,19 +316,52 @@ export class OfficialDouyinProvider implements DouyinProvider {
     return this.events.list(input);
   }
 
+  /**
+   * `douyin_upload_video` reads a file from the machine this server runs on. Over stdio the caller
+   * is the person who started the process, so that is their own disk. Over HTTP the caller is
+   * remote, so uploads stay off until the operator names the one directory they may come from.
+   */
+  private uploadsAllowed(): boolean {
+    return Boolean(this.config.uploadDir) || this.config.transport === 'stdio';
+  }
+
+  private async resolveUploadPath(filePath: string): Promise<string> {
+    if (!this.uploadsAllowed())
+      throw new Error(
+        'douyin_upload_video is disabled over HTTP until DOUYIN_UPLOAD_DIR names the directory uploads may be read from',
+      );
+    const notFound = new Error(
+      'file_path does not point to a readable file on the MCP server host',
+    );
+    // Symlinks are resolved first, so a link inside the upload directory cannot point out of it.
+    const real = await realpath(filePath).catch(() => {
+      throw notFound;
+    });
+    if (this.config.uploadDir) {
+      const root = await realpath(this.config.uploadDir).catch(() => {
+        throw new Error('DOUYIN_UPLOAD_DIR does not exist on the MCP server host');
+      });
+      const inside = relative(root, real);
+      if (!inside || inside.startsWith('..') || isAbsolute(inside))
+        throw new Error('file_path must be a file inside DOUYIN_UPLOAD_DIR');
+    }
+    return real;
+  }
+
   async uploadVideo(input: UploadVideoInput): Promise<unknown> {
     if (!this.config.enableWriteTools)
       throw new Error('Write tools are disabled by DOUYIN_ENABLE_WRITE_TOOLS=false');
-    const info = await stat(input.filePath);
+    const filePath = await this.resolveUploadPath(input.filePath);
+    const info = await stat(filePath);
     if (!info.isFile())
       throw new Error('file_path must point to a regular file on the MCP server host');
-    if (info.size > 300 * 1024 * 1024)
+    if (info.size > SINGLE_REQUEST_UPLOAD_LIMIT)
       throw new Error(
         'Douyin requires chunked upload for videos above 300MB; this tool currently implements the single-request upload path',
       );
-    const bytes = await readFile(input.filePath);
+    const bytes = await readFile(filePath);
     const form = new FormData();
-    form.append('video', new Blob([bytes]), basename(input.filePath));
+    form.append('video', new Blob([bytes]), basename(filePath));
     const url = new URL('/api/douyin/v1/video/upload_video/', API);
     url.searchParams.set('open_id', this.openId());
     const res = await fetch(url, {
@@ -321,7 +369,7 @@ export class OfficialDouyinProvider implements DouyinProvider {
       headers: { 'access-token': this.token() },
       body: form,
     });
-    const body = JSON.parse(await res.text()) as Json;
+    const body = parseJson(await res.text(), res.status);
     return this.check(body, res.status)?.data?.video ?? body;
   }
 

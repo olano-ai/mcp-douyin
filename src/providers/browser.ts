@@ -24,6 +24,50 @@ import type {
 
 const execFileAsync = promisify(execFile);
 
+/**
+ * This server's own secrets. The browser CLI is a separate, third-party program, so it is started
+ * without them: it needs none of them, and a credential it never receives cannot leak through it.
+ * Everything else is passed on, because the CLI reads its own settings from the environment.
+ */
+const SERVER_SECRETS = [
+  'DOUYIN_CLIENT_KEY',
+  'DOUYIN_CLIENT_SECRET',
+  'DOUYIN_ACCESS_TOKEN',
+  'DOUYIN_REFRESH_TOKEN',
+  'DOUYIN_OPEN_ID',
+  'DOUYIN_MCP_BEARER_TOKEN',
+  'DOUYIN_WEBHOOK_SECRET',
+  'DOUYIN_CONNECTION_ADMIN_TOKEN',
+  'DOUYIN_CREDENTIAL_ENCRYPTION_KEY',
+];
+
+export function browserCliEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const child = { ...env };
+  for (const name of SERVER_SECRETS) delete child[name];
+  return child;
+}
+
+/**
+ * Arguments reach the CLI as separate argv entries, so there is no shell to inject into. The CLI
+ * does read any entry that looks like an option as one, though, so identifiers and free text may
+ * not begin like an option.
+ */
+function identifier(name: string, value: string): string {
+  if (!/^[^\s-]\S{0,255}$/.test(value)) {
+    throw new Error(`${name} is not a valid Douyin identifier`);
+  }
+  return value;
+}
+
+function freeText(name: string, value: string): string {
+  if (value.trimStart().startsWith('-')) {
+    throw new Error(
+      `${name} cannot start with "-" in browser mode: the browser CLI would read it as an option`,
+    );
+  }
+  return value;
+}
+
 export class BrowserDouyinProvider implements DouyinProvider {
   readonly kind = 'browser' as const;
   constructor(
@@ -37,7 +81,7 @@ export class BrowserDouyinProvider implements DouyinProvider {
   capabilities(): ProviderCapability[] {
     const ok = this.configured();
     const n =
-      'Requires Yht20927/douyin-cli (MIT) Bridge Server + Tampermonkey session; set DOUYIN_BROWSER_CLI_PATH';
+      'Requires the douyin-cli (MIT) Bridge Server + Tampermonkey session; set DOUYIN_BROWSER_CLI_PATH';
     return [
       { capability: 'account', available: ok, official: false, provider: this.kind, notes: n },
       {
@@ -116,7 +160,7 @@ export class BrowserDouyinProvider implements DouyinProvider {
       cwd: this.config.browserCliPath,
       timeout: this.config.browserTimeoutMs,
       maxBuffer: 20 * 1024 * 1024,
-      env: process.env,
+      env: browserCliEnv(),
     });
     const text = stdout.trim();
     if (!text) return { ok: true, stderr: stderr.trim() || undefined };
@@ -179,20 +223,37 @@ export class BrowserDouyinProvider implements DouyinProvider {
     };
   }
   async listComments(input: CommentInput): Promise<ListPage> {
-    const args = ['get', input.itemId, '--pages', '1', '--count', String(input.count ?? 20)];
+    const args = [
+      'get',
+      identifier('item_id', input.itemId),
+      '--pages',
+      '1',
+      '--count',
+      String(input.count ?? 20),
+    ];
     const raw = await this.cli(args);
     const items = Array.isArray(raw) ? raw : (raw?.comments ?? raw?.items ?? []);
     return { items, hasMore: false, raw };
   }
   async listCommentReplies(input: CommentReplyInput): Promise<ListPage> {
-    const raw = await this.cli(['replies', input.commentId, input.itemId]);
+    const raw = await this.cli([
+      'replies',
+      identifier('comment_id', input.commentId),
+      identifier('item_id', input.itemId),
+    ]);
     const items = Array.isArray(raw) ? raw : (raw?.replies ?? raw?.items ?? []);
     return { items, hasMore: false, raw };
   }
   async replyComment(input: ReplyCommentInput): Promise<unknown> {
     if (!this.config.enableWriteTools)
       throw new Error('Write tools are disabled by DOUYIN_ENABLE_WRITE_TOOLS=false');
-    return this.cli(['post', input.itemId, input.content, '--reply-to', input.commentId]);
+    return this.cli([
+      'post',
+      identifier('item_id', input.itemId),
+      freeText('content', input.content),
+      '--reply-to',
+      identifier('comment_id', input.commentId),
+    ]);
   }
   async pinComment(_input: PinCommentInput): Promise<unknown> {
     throw new Error(
@@ -239,7 +300,12 @@ export class BrowserDouyinProvider implements DouyinProvider {
   async replyMessage(input: ReplyMessageInput): Promise<unknown> {
     if (!this.config.enableWriteTools)
       throw new Error('Write tools are disabled by DOUYIN_ENABLE_WRITE_TOOLS=false');
-    return this.cli(['dm', 'send', input.conversationId, input.text]);
+    return this.cli([
+      'dm',
+      'send',
+      identifier('conversation_id', input.conversationId),
+      freeText('text', input.text),
+    ]);
   }
   async getEvents(input: EventInput = {}): Promise<ListPage> {
     const local = await this.events.list(input);

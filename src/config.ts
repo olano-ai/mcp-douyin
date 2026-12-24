@@ -1,13 +1,20 @@
 import type { CommentMode, DouyinProviderKind, TransportKind } from './types.js';
 
-function optional(name: string): string | undefined {
-  const value = process.env[name]?.trim();
-  return value || undefined;
+type Env = Record<string, string | undefined>;
+
+function list(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
-function bool(name: string, fallback = false): boolean {
-  const v = optional(name);
-  if (v === undefined) return fallback;
-  return ['1', 'true', 'yes', 'on'].includes(v.toLowerCase());
+
+/** Names a browser on this machine can use for a loopback bind, as they appear in a Host header. */
+export const LOOPBACK_HOSTNAMES = ['127.0.0.1', 'localhost', '[::1]'];
+
+/** True for the addresses that only this machine can reach. */
+export function isLoopbackHost(host: string): boolean {
+  return [...LOOPBACK_HOSTNAMES, '::1'].includes(host.toLowerCase());
 }
 
 export interface Config {
@@ -37,9 +44,23 @@ export interface Config {
   credentialEncryptionKey?: string;
   connectionStorePath: string;
   renewRefreshToken: boolean;
+  /** Explicit opt-out of the rule that a non-loopback HTTP bind needs a bearer token. */
+  allowUnauthenticatedHttp: boolean;
+  /** Extra Host header names accepted by an unauthenticated loopback `/mcp` (a local proxy's name). */
+  allowedHosts: string[];
+  /** When set, `douyin_upload_video` only reads files inside this directory. */
+  uploadDir?: string;
+  /** Shown on the OAuth result pages, so an account owner knows who they connected to. */
+  operatorName?: string;
 }
 
-export function loadConfig(): Config {
+export function loadConfig(env: Env = process.env): Config {
+  const optional = (name: string): string | undefined => env[name]?.trim() || undefined;
+  const bool = (name: string, fallback = false): boolean => {
+    const v = optional(name);
+    if (v === undefined) return fallback;
+    return ['1', 'true', 'yes', 'on'].includes(v.toLowerCase());
+  };
   // Defaults to the sanctioned Open Platform path. The browser adapter drives an
   // authenticated web session, which is very likely a breach of Douyin's terms,
   // so it must be turned on deliberately. See docs/legal-and-compliance.md.
@@ -62,10 +83,7 @@ export function loadConfig(): Config {
     accessToken: optional('DOUYIN_ACCESS_TOKEN'),
     refreshToken: optional('DOUYIN_REFRESH_TOKEN'),
     openId: optional('DOUYIN_OPEN_ID'),
-    scopes: (optional('DOUYIN_SCOPES') ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
+    scopes: list(optional('DOUYIN_SCOPES')),
     browserCliPath: optional('DOUYIN_BROWSER_CLI_PATH'),
     browserNode: optional('DOUYIN_BROWSER_NODE') ?? process.execPath,
     browserTimeoutMs: Number(optional('DOUYIN_BROWSER_TIMEOUT_MS') ?? 120000),
@@ -78,20 +96,43 @@ export function loadConfig(): Config {
     multiUser,
     publicBaseUrl: optional('DOUYIN_PUBLIC_BASE_URL')?.replace(/\/$/, ''),
     oauthRedirectUri: optional('DOUYIN_OAUTH_REDIRECT_URI'),
-    oauthScopes: (optional('DOUYIN_OAUTH_SCOPES') ?? optional('DOUYIN_SCOPES') ?? 'user_info')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
+    oauthScopes: list(optional('DOUYIN_OAUTH_SCOPES') ?? optional('DOUYIN_SCOPES') ?? 'user_info'),
     connectionAdminToken: optional('DOUYIN_CONNECTION_ADMIN_TOKEN'),
     credentialEncryptionKey: optional('DOUYIN_CREDENTIAL_ENCRYPTION_KEY'),
     connectionStorePath: optional('DOUYIN_CONNECTION_STORE_PATH') ?? '.douyin-connections.json',
     renewRefreshToken: bool('DOUYIN_RENEW_REFRESH_TOKEN'),
+    allowUnauthenticatedHttp: bool('DOUYIN_ALLOW_UNAUTHENTICATED_HTTP'),
+    allowedHosts: list(optional('DOUYIN_ALLOWED_HOSTS')).map((host) => host.toLowerCase()),
+    uploadDir: optional('DOUYIN_UPLOAD_DIR'),
+    operatorName: optional('DOUYIN_OPERATOR_NAME'),
   };
   validateConfig(config);
   return config;
 }
 
 function validateConfig(config: Config): void {
+  if (!Number.isInteger(config.port) || config.port < 0 || config.port > 65535)
+    throw new Error('DOUYIN_HTTP_PORT (or PORT) must be an integer between 0 and 65535');
+  if (!Number.isFinite(config.browserTimeoutMs) || config.browserTimeoutMs <= 0)
+    throw new Error('DOUYIN_BROWSER_TIMEOUT_MS must be a positive number of milliseconds');
+
+  // An HTTP endpoint that anyone on the network can reach, with no credential, hands the connected
+  // Douyin account (including the write tools) to whoever finds the port. Multi-user mode always
+  // authenticates per connection, so this only concerns the single-account server.
+  if (
+    config.transport === 'http' &&
+    !config.multiUser &&
+    !config.mcpBearerToken &&
+    !isLoopbackHost(config.host) &&
+    !config.allowUnauthenticatedHttp
+  ) {
+    throw new Error(
+      `Refusing to serve /mcp on ${config.host} without authentication. Set DOUYIN_MCP_BEARER_TOKEN, ` +
+        'bind DOUYIN_HTTP_HOST to 127.0.0.1, or set DOUYIN_ALLOW_UNAUTHENTICATED_HTTP=true if another ' +
+        'layer (a private network or an authenticating proxy) already controls access.',
+    );
+  }
+
   if (!config.multiUser) return;
   if (config.transport !== 'http')
     throw new Error('DOUYIN_MULTI_USER=true requires DOUYIN_TRANSPORT=http');

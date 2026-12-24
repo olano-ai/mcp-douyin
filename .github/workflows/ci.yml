@@ -9,18 +9,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    name: Typecheck and build (Node ${{ matrix.node }})
+  test:
+    name: Check, test and build (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        node: ['20', '22']
+        node: [20, 22, 24]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -29,4 +34,25 @@ jobs:
 
       - run: npm run typecheck
 
+      - run: npm run lint
+
+      - run: npm run format:check
+
+      - run: npm test
+
       - run: npm run build
+
+      - name: Start the built server and list its tools
+        run: node scripts/smoke.mjs
+
+      - name: Check workflow security invariants
+        if: matrix.node == 22
+        run: node scripts/check-workflows.mjs
+
+      - name: Verify the published package contents
+        if: matrix.node == 22
+        run: node scripts/check-package.mjs
+
+      - name: Audit dependencies
+        if: matrix.node == 22
+        run: npm audit --audit-level=high

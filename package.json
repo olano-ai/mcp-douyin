@@ -11,13 +11,14 @@
   "bugs": {
     "url": "https://github.com/olano-ai/mcp-douyin/issues"
   },
-  "author": "Olano (https://olano.ai)",
+  "author": "Olano AI (https://olano.ai)",
   "bin": {
     "olano-douyin": "dist/index.js"
   },
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "NOTICE"
   ],
@@ -30,7 +31,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "prepack": "npm run build"
   },
   "keywords": [
     "douyin",

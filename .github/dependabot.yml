@@ -1,0 +1,32 @@
+# Keeps dependencies and pinned action SHAs current.
+#
+# Actions are pinned to commit SHAs, which is what stops a mutable tag being repointed at malicious
+# code. The cost of pinning is that nothing updates on its own, so Dependabot is what keeps the pins
+# from going stale.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One pull request per week rather than a dozen. Major updates stay ungrouped so each can be
+      # judged on its own. A security release still comes through by itself, because Dependabot
+      # raises those regardless of grouping.
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+      production:
+        dependency-type: production
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ['*']

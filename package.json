@@ -1,6 +1,6 @@
 {
   "name": "@olano/mcp-douyin",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server for authorized Douyin accounts, videos, comments, messaging, publishing, events and analytics.",
   "type": "module",
   "homepage": "https://github.com/olano-ai/mcp-douyin#readme",

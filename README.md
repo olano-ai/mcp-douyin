@@ -8,6 +8,10 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an 
 
 > **Early alpha.** The official Douyin Open Platform API is the default and the only sanctioned path. Browser automation is an optional, opt-in fallback for an account owner whose application has not been granted the capability they need. Read [Legal and compliance](#legal-and-compliance) before deploying.
 
+**Received an Olano connection link?** Follow the [five-page customer guide in English and Chinese (PDF)](https://github.com/olano-ai/mcp-douyin/blob/main/docs/kit/olano-douyin-connection-kit.pdf). It explains how to check the account, approve access in Douyin and disconnect later. Your operator handles the credentials.
+
+**已收到 Olano 授权链接？** 请查看[中英双语接入指南（PDF）](https://github.com/olano-ai/mcp-douyin/blob/main/docs/kit/olano-douyin-connection-kit.pdf)，了解如何核对账号、授权和解绑。您无需发送密钥或令牌。
+
 ## Tools
 
 | Area       | Tool                              | Kind  |

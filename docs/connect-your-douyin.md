@@ -1,7 +1,10 @@
 # Connect your Douyin account / 连接你的抖音账号
 
-Step-by-step instructions for obtaining the credentials this MCP server needs.
-English first, 中文在后半部分.
+**Account owners with a connection link** can follow the [bilingual PDF](kit/olano-douyin-connection-kit.pdf). Approve access on Douyin and keep the link private.
+
+**收到授权链接的账号持有人**请查看[中英双语 PDF](kit/olano-douyin-connection-kit.pdf)。请在抖音内确认授权，切勿转发链接。
+
+The steps below are for operators managing a single account. For a hosted service, see [customer OAuth](customer-oauth.md). English first, 中文在后半部分。
 
 This covers the **`official`** provider (`DOUYIN_PROVIDER=official`), which is the
 default and the only path sanctioned by Douyin. `browser`/`hybrid` mode needs no
@@ -14,7 +17,7 @@ tokens but automates a logged-in web session — see
 
 ### What you end up with
 
-Five values, which go into `.env` or your MCP client config:
+Keep these values on the operator side. The account owner authorizes the app on Douyin. Your backend exchanges the code for tokens. The single-account server uses the access token and open ID for API calls.
 
 | Variable               | What it is                        | Who gets it              |
 | ---------------------- | --------------------------------- | ------------------------ |
@@ -61,11 +64,8 @@ are `DOUYIN_CLIENT_KEY` and `DOUYIN_CLIENT_SECRET`.
 > Treat the Client Secret like a password. It belongs on your server only —
 > never in a customer's browser, a mobile app, or a git repository.
 
-**Step 4. Configure the callback domain (回调域名).**
-In the app settings, register the HTTPS domain that will receive the OAuth
-redirect, e.g. `https://app.example.com`. Douyin rejects any `redirect_uri`
-whose domain does not match exactly. Plain HTTP and `localhost` are generally
-not accepted, so for local development use an HTTPS tunnel.
+**Step 4. Register the full HTTPS callback URL.**
+In the [website app settings](https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/sdk/web-app/web/permission), register the domain **and path** of the endpoint that receives the code. The single-account example uses your own handler at `https://app.example.com/callback`. The hosted multi-user server instead provides `/oauth/douyin/callback` on its public HTTPS origin.
 
 **Step 5. Apply for the capabilities (能力/权限) you need.**
 Each capability is requested separately in the console and reviewed separately.
@@ -110,7 +110,7 @@ https://open.douyin.com/platform/oauth/connect
 
 - `scope` is comma-separated and must only contain capabilities your app was
   approved for.
-- `redirect_uri` must be URL-encoded and its domain must match Step 4.
+- `redirect_uri` must be URL-encoded and the full URL must match Step 4.
 - `state` must be a cryptographically random value you store and verify when the
   callback comes back. It is your CSRF protection — do not skip it.
 
@@ -195,9 +195,7 @@ usable — that last list is the real answer to "did my scopes work?".
     -d 'refresh_token=YOUR_REFRESH_TOKEN'
   ```
 
-- The refresh token itself can be renewed via `/oauth/renew_refresh_token/`, up
-  to 5 times — roughly 195 days of unattended operation in total. After that the
-  account owner must re-authorize from Step 6.
+- Single-account mode never refreshes tokens automatically. Update the stored access token and restart the server. Refresh-token renewal requires separate approval. If renewal is unavailable, ask the owner to authorize again using a fresh link from Step 6.
 - Error `10010` means the refresh token has expired: send the account owner
   through the authorization link again.
 - In production, refresh server-side on a schedule, store tokens encrypted at
@@ -210,7 +208,7 @@ usable — that last list is the real answer to "did my scopes work?".
 
 | Symptom                                                     | Cause                                                                                              |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `redirect_uri` error on the authorization screen            | Domain doesn't match the registered callback domain, or wasn't URL-encoded                         |
+| `redirect_uri` error on the authorization screen            | The callback URL differs from the registered domain or path, or was encoded incorrectly            |
 | Authorization succeeds, API calls return a scope error      | The capability wasn't approved, or `DOUYIN_SCOPES` lists something Douyin didn't grant             |
 | `douyin_get_authorization_status` shows `authorized: false` | Access token expired or belongs to a different `open_id`                                           |
 | Comment pinning rejected                                    | Not an enterprise account, or `DOUYIN_COMMENT_MODE` isn't `enterprise`                             |
@@ -223,7 +221,7 @@ usable — that last list is the real answer to "did my scopes work?".
 
 ### 最终需要拿到的东西
 
-五个值，填入 `.env` 或 MCP 客户端配置：
+请由服务方保管以下信息。账号持有人在抖音授权后，由服务端用授权码换取令牌。单账号服务使用访问令牌和 Open ID 调用接口。
 
 | 变量                   | 含义                            | 由谁获取                  |
 | ---------------------- | ------------------------------- | ------------------------- |
@@ -263,10 +261,8 @@ usable — that last list is the real answer to "did my scopes work?".
 > Client Secret 等同于密码，只能保存在你的服务端，绝不能出现在客户浏览器、
 > 移动端或代码仓库中。
 
-**第 4 步：配置回调域名。**
-在应用设置中登记接收 OAuth 回调的 HTTPS 域名，例如 `https://app.example.com`。
-抖音会严格校验 `redirect_uri` 的域名，必须完全一致。普通 HTTP 和 `localhost`
-一般不被接受，本地开发请使用 HTTPS 隧道。
+**第 4 步：登记完整的 HTTPS 回调地址。**
+在[网站应用设置](https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/sdk/web-app/web/permission)中登记接收授权码的完整地址，**含域名和路径**。单账号示例使用您自行实现的 `https://app.example.com/callback`。多账号托管服务使用公网 HTTPS 地址下的 `/oauth/douyin/callback`。
 
 **第 5 步：申请所需能力（权限）。**
 每项能力都要在控制台单独申请、单独审核，按实际使用申请即可：
@@ -305,7 +301,7 @@ https://open.douyin.com/platform/oauth/connect
 ```
 
 - `scope` 用英文逗号分隔，且只能包含已审核通过的能力。
-- `redirect_uri` 需要 URL 编码，域名必须与第 4 步登记的一致。
+- `redirect_uri` 需要 URL 编码，完整地址必须与第 4 步登记的一致。
 - `state` 必须是你生成并保存的高强度随机值，回调时校验，用于防 CSRF，不可省略。
 
 **第 7 步：账号所有者确认授权。**
@@ -385,8 +381,7 @@ npm install && npm run build && npm start
     -d 'refresh_token=你的REFRESH_TOKEN'
   ```
 
-- refresh_token 本身可通过 `/oauth/renew_refresh_token/` 续期，最多 5 次，
-  合计约 195 天。之后需要账号所有者从第 6 步重新授权。
+- 单账号模式不会自动刷新令牌。请更新保存的访问令牌并重启服务。刷新令牌的续期需要单独审批。无法续期时，请按第 6 步生成新链接，邀请账号持有人重新授权。
 - 错误码 `10010` 表示 refresh_token 已过期，必须重新走授权链接。
 - 生产环境请在服务端定时刷新、令牌加密存储，且不要通过 MCP 工具返回令牌，
   详见 [`customer-oauth.md`](customer-oauth.md)。
@@ -397,7 +392,7 @@ npm install && npm run build && npm start
 
 | 现象                                                       | 原因                                                    |
 | ---------------------------------------------------------- | ------------------------------------------------------- |
-| 授权页面提示 `redirect_uri` 错误                           | 域名与登记的回调域名不一致，或未做 URL 编码             |
+| 授权页面提示 `redirect_uri` 错误                           | 回调域名或路径与登记信息不符，或未做 URL 编码           |
 | 授权成功但接口报权限错误                                   | 该能力未审核通过，或 `DOUYIN_SCOPES` 写了未授予的 scope |
 | `douyin_get_authorization_status` 返回 `authorized: false` | access_token 已过期，或与 `open_id` 不匹配              |
 | 评论置顶被拒                                               | 非企业号，或 `DOUYIN_COMMENT_MODE` 不是 `enterprise`    |

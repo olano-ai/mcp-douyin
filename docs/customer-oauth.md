@@ -6,6 +6,8 @@ connection gets its own Douyin OAuth grant, MCP bearer token and event store.
 Static `DOUYIN_ACCESS_TOKEN`/`DOUYIN_OPEN_ID` environment variables remain
 available for local development and isolated single-customer deployments.
 
+Send account owners the [English and Chinese connection guide](kit/olano-douyin-connection-kit.pdf) alongside their private authorization link. The guide contains no credentials. Never send the MCP bearer token or ask owners to copy tokens from the callback.
+
 ## 1. Configure the shared service
 
 ```bash
@@ -78,8 +80,7 @@ The response contains:
   of the server's `DOUYIN_OAUTH_SCOPES` allowlist. Provision separate,
   contextual authorization when a customer later enables another feature.
 - Open `authorization_url` in the customer's browser.
-- The setup token and OAuth state are one-time credentials and are stored only
-  as SHA-256 hashes.
+- Opening the link starts a ten-minute authorization session. Opening it again replaces the previous state. Only the latest state works and the callback consumes it once. The setup link stops working after a successful connection or when replaced. The server stores only hashes of the setup token and state.
 - After the customer approves access, Douyin redirects to the MCP callback. The
   server exchanges the code and AES-256-GCM encrypts the access and refresh
   tokens at rest.

@@ -1,5 +1,5 @@
 @olano/mcp-douyin
-Copyright (c) 2026 Olano
+Copyright (c) 2026 Olano AI
 
 This product is licensed under the MIT License. See the LICENSE file.
 
@@ -19,6 +19,9 @@ Build-time only (not distributed in `dist/`):
 
   typescript                  Apache-2.0
   tsx                         MIT
+  eslint, @eslint/js          MIT
+  typescript-eslint           MIT
+  prettier                    MIT
   @types/node                 MIT
   @types/express              MIT
 
@@ -34,7 +37,8 @@ The optional browser provider (`DOUYIN_PROVIDER=browser` or `hybrid`) invokes
 an external command-line tool that this project does NOT include, vendor, link
 or redistribute:
 
-  Yht20927/douyin-cli         MIT      https://github.com/Yht20927/douyin-cli
+  CipherNoct/douyin-cli       MIT      https://github.com/CipherNoct/douyin-cli
+  (formerly Yht20927/douyin-cli)
 
 No source code from that project is copied into this repository. It is executed
 as a separate process from a path the operator supplies via

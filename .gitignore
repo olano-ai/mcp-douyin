@@ -6,3 +6,5 @@ dist/
 *.log
 .DS_Store
 .douyin-events.jsonl
+.douyin-connections.json
+douyin-events/

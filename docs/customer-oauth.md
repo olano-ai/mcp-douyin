@@ -1,6 +1,7 @@
 # Customer OAuth and shared-service deployment
 
-The HTTP server has a multi-user mode for a shared Olano deployment. Each
+The HTTP server has a multi-user mode: one deployment that serves several Douyin
+accounts, each connected by its owner. Each
 connection gets its own Douyin OAuth grant, MCP bearer token and event store.
 Static `DOUYIN_ACCESS_TOKEN`/`DOUYIN_OPEN_ID` environment variables remain
 available for local development and isolated single-customer deployments.
@@ -23,7 +24,12 @@ DOUYIN_OAUTH_SCOPES=user_info,video.list,video.comment,video.create.bind,data.ex
 DOUYIN_CONNECTION_ADMIN_TOKEN=<at least 32 random characters>
 DOUYIN_CREDENTIAL_ENCRYPTION_KEY=<32 random bytes as hex or base64>
 DOUYIN_CONNECTION_STORE_PATH=/data/douyin-connections.json
+DOUYIN_OPERATOR_NAME="Your company"
 ```
+
+`DOUYIN_OPERATOR_NAME` is shown to the account owner on the page that ends the
+OAuth flow ("Your Douyin account is now connected to Your company"), so they
+can tell who they authorized.
 
 Generate two different secrets:
 
@@ -42,7 +48,7 @@ the Douyin console.
 
 ## 2. Provision a customer connection
 
-Only the Olano backend calls the connection management API. Never expose the
+Only your backend calls the connection management API. Never expose the
 admin token to a browser or an MCP client.
 
 ```bash
@@ -50,7 +56,7 @@ curl -X POST https://douyin-mcp.example.com/connections \
   -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "connection_id":"opaque-olano-connection-id",
+    "connection_id":"opaque-connection-id",
     "scopes":["user_info","video.list","video.comment"]
   }'
 ```
@@ -59,14 +65,14 @@ The response contains:
 
 ```json
 {
-  "connection_id": "opaque-olano-connection-id",
+  "connection_id": "opaque-connection-id",
   "authorization_url": "https://douyin-mcp.example.com/oauth/douyin/start?setup_token=...",
   "mcp_url": "https://douyin-mcp.example.com/mcp",
   "mcp_bearer_token": "..."
 }
 ```
 
-- Store `mcp_bearer_token` in the Olano vault. It is returned only when the
+- Store `mcp_bearer_token` in your secret store. It is returned only when the
   connection is created.
 - `scopes` must contain 1-3 unique entries, include `user_info`, and be a subset
   of the server's `DOUYIN_OAUTH_SCOPES` allowlist. Provision separate,
@@ -78,16 +84,16 @@ The response contains:
   server exchanges the code and AES-256-GCM encrypts the access and refresh
   tokens at rest.
 
-Poll status from the Olano backend:
+Poll status from your backend:
 
 ```bash
-curl https://douyin-mcp.example.com/connections/opaque-olano-connection-id \
+curl https://douyin-mcp.example.com/connections/opaque-connection-id \
   -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN"
 ```
 
 The status response never returns Douyin tokens or the full `open_id`.
 
-## 3. Connect the customer's Olano agent
+## 3. Connect the customer's agent
 
 Every customer uses the same MCP URL but a different bearer token:
 
@@ -115,7 +121,7 @@ renewal and eventually requires the customer to authorize again.
 Create a new authorization link without changing the customer's MCP token:
 
 ```bash
-curl -X POST https://douyin-mcp.example.com/connections/opaque-olano-connection-id/reconnect \
+curl -X POST https://douyin-mcp.example.com/connections/opaque-connection-id/reconnect \
   -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"scopes":["user_info","video.create.bind"]}'
@@ -124,12 +130,25 @@ curl -X POST https://douyin-mcp.example.com/connections/opaque-olano-connection-
 Delete the connection and its event file:
 
 ```bash
-curl -X DELETE https://douyin-mcp.example.com/connections/opaque-olano-connection-id \
+curl -X DELETE https://douyin-mcp.example.com/connections/opaque-connection-id \
   -H "Authorization: Bearer $DOUYIN_CONNECTION_ADMIN_TOKEN"
 ```
 
 An `unauthorize` or `contract_unauthorize` Douyin webhook also clears the stored
 grant and closes active MCP sessions for that customer.
+
+## Webhooks and uploads
+
+Register `<public base URL>/webhooks/douyin` in the Douyin console. In this mode
+every delivery must carry a valid `X-Douyin-Signature` (checked over the raw
+body with the Client Secret); anything else is answered `401` and not stored.
+A verified event is filed under the connection whose `open_id` it names, and an
+event for an account nobody connected is acknowledged and dropped.
+
+`douyin_upload_video` reads from the service's own disk, so it stays off until
+`DOUYIN_UPLOAD_DIR` names a directory. That directory is shared by every
+connection: keep it for media you are willing to let any connected account
+publish, or leave uploads off.
 
 ## Storage limits
 

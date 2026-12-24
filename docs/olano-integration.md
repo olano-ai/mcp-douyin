@@ -12,7 +12,7 @@ Olano spawns the package as a child process. This is ideal when each customer/de
   "command_args": ["-y", "@olano/mcp-douyin"],
   "env": {
     "DOUYIN_TRANSPORT": "stdio",
-    "DOUYIN_PROVIDER": "hybrid",
+    "DOUYIN_PROVIDER": "official",
     "DOUYIN_ACCESS_TOKEN": "${vault:DOUYIN_ACCESS_TOKEN}",
     "DOUYIN_OPEN_ID": "${vault:DOUYIN_OPEN_ID}"
   }
@@ -27,8 +27,12 @@ Run the server with:
 
 ```bash
 DOUYIN_TRANSPORT=http
+DOUYIN_HTTP_HOST=0.0.0.0
 DOUYIN_MCP_BEARER_TOKEN=<strong-secret>
 ```
+
+A bind beyond loopback needs the bearer token: the server refuses to start
+without it. Terminate TLS in front of the service.
 
 Then configure Olano against:
 
@@ -61,7 +65,7 @@ For isolated development deployments the available choices are:
 - **Hybrid** — official API first; browser for DMs/fallbacks, with substantial terms and account risk.
 - **Browser session only** — no Douyin developer API required; unofficial and less robust.
 
-Store that selection as `DOUYIN_PROVIDER=hybrid|official|browser`. The agent itself should not choose the transport/provider on each call.
+Store that selection as `DOUYIN_PROVIDER=official|hybrid|browser`. The agent itself should not choose the transport/provider on each call.
 
 Shared multi-user mode deliberately requires `DOUYIN_PROVIDER=official`; browser
 sessions cannot be safely isolated or represented as an approved Douyin OAuth
@@ -91,4 +95,6 @@ Olano should classify these as write actions:
 - `douyin_publish_video`
 - `douyin_pin_comment`
 
-They can be routed through Olano's existing approval/HITL policy. The MCP also has a hard kill switch: `DOUYIN_ENABLE_WRITE_TOOLS=false`.
+They can be routed through Olano's existing approval/HITL policy. Each tool also declares itself read-only or not through MCP annotations, and the MCP has a hard kill switch: `DOUYIN_ENABLE_WRITE_TOOLS=false`.
+
+For remote deployments, `douyin_upload_video` reads only inside `DOUYIN_UPLOAD_DIR` on the MCP host and is off until that directory is set. Mount the customer's media there first.

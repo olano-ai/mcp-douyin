@@ -27,7 +27,7 @@ This is not a historical inbox API. In official mode today:
   and its webhook identifiers are represented in the provider interface.
 
 Do not market official mode as full DM management unless Douyin has approved
-that product for the Olano application and the implementation has been updated
+that product for your application and the implementation has been updated
 for its exact constraints.
 
 ## Browser fallback

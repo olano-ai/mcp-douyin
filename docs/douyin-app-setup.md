@@ -1,8 +1,8 @@
 # Douyin Open Platform setup
 
-This server uses one Olano-owned Douyin developer application. Customers grant
-that application access to their own account. Customers do not provide a
-developer Client Secret or their Douyin password.
+In multi-user mode this server uses one Douyin developer application that you,
+the operator, own. Account owners grant that application access to their own
+account. They do not provide a developer Client Secret or their Douyin password.
 
 Douyin changes application menus and capability eligibility. The console for
 the application is the final source of truth.
@@ -12,7 +12,7 @@ the application is the final source of truth.
 1. Sign in to the Douyin Open Platform.
 2. Complete the required developer or company verification. A commercial SaaS
    that operates customer accounts should use the appropriate company entity.
-3. Create a **website application** for a web-hosted Olano OAuth flow. Do not
+3. Create a **website application** for a web-hosted OAuth flow. Do not
    create a Mini Program merely to bypass website-application capability rules;
    the application type determines which APIs and account types are eligible.
 4. Complete the application's name, description, privacy policy, terms, support
@@ -35,9 +35,10 @@ an HTTPS authorization callback and rejects a callback that does not match the
 configured URL. The MCP callback does not accept custom query parameters; it
 uses a cryptographically random OAuth `state` value instead.
 
-Douyin's webhook verification request is handled by the server. Production
-multi-user mode also verifies `X-Douyin-Signature` against the raw body using
-the application Client Secret before accepting events.
+The server verifies `X-Douyin-Signature` against the raw body using the
+application Client Secret before it accepts an event or answers Douyin's
+webhook address check. Without a verification secret the webhook endpoint is
+switched off.
 
 ## 3. Copy application credentials
 
@@ -49,16 +50,16 @@ Client Secret -> DOUYIN_CLIENT_SECRET
 ```
 
 The Client Secret belongs only in the service-side secret manager. It is shared
-by the Olano integration, while `open_id`, access tokens and refresh tokens are
+by the whole service, while `open_id`, access tokens and refresh tokens are
 different for every connected customer.
 
 ## 4. Apply for capabilities
 
 Open **Capability Management** for the application and apply only for
-capabilities required by an Olano feature. Put only approved scope strings in
+capabilities a feature of yours requires. Put only approved scope strings in
 `DOUYIN_OAUTH_SCOPES`.
 
-| Olano feature                    | Typical scope/capability                                                                             | Important restriction                                                                            |
+| Feature                          | Typical scope/capability                                                                             | Important restriction                                                                            |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Identify connected account       | `user_info`                                                                                          | Read-only public profile information                                                             |
 | List/read the account's videos   | `video.list` / current video-data capability shown in the console                                    | Only the authorized account; some business-data grants must be completed on PC                   |
@@ -76,7 +77,7 @@ interchangeable.
 Douyin's authorization rules require contextual, minimal consent. Do not bundle
 unrelated permissions into the initial login. If the console or authorization
 UI limits how many scopes can be requested at once, request additional approved
-capabilities only when the customer activates the corresponding Olano feature.
+capabilities only when the customer activates the corresponding feature.
 
 ## 5. Understand unsupported expectations
 

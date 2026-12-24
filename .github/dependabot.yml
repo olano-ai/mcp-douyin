@@ -21,6 +21,11 @@ updates:
       production:
         dependency-type: production
         update-types: [minor, patch]
+    ignore:
+      # The Node.js type definitions are moved to a new major version by hand. Types for a newer
+      # Node.js let code compile against APIs that the oldest supported release does not have.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /

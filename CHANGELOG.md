@@ -5,6 +5,13 @@ Notable changes to this project are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). While the version is below 1.0, a
 minor release may change behaviour; such changes are listed under "Changed".
 
+## 0.2.1
+
+### Documentation
+
+- Added a [bilingual customer guide](https://github.com/olano-ai/mcp-douyin/blob/main/docs/kit/olano-douyin-connection-kit.pdf) for hosted Douyin connections, with permission examples, troubleshooting and revocation steps.
+- Clarified callback registration and token renewal for operators. The server and its runtime dependencies are unchanged.
+
 ## 0.2.0
 
 First public release.

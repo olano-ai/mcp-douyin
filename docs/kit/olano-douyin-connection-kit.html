@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connect Douyin to Olano · 抖音账号连接指南</title>
+    <style>
+      :root {
+        --night: #1b1b22;
+        --ink: #24242c;
+        --grey: #545563;
+        --line: #dedee5;
+        --orange: #b53d13;
+        --purple: #6537ba;
+        --green: #086348;
+        --pad: 16mm;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      body {
+        background: #e7e7ec;
+        color: var(--ink);
+        font:
+          400 10pt/1.43 'Inter',
+          'Noto Sans SC',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      :lang(zh-CN) {
+        line-height: 1.5;
+      }
+      a {
+        color: var(--purple);
+        text-decoration: underline;
+        text-underline-offset: 0.19em;
+      }
+      b,
+      strong {
+        font-weight: 700;
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      section {
+        position: relative;
+        width: 210mm;
+        min-height: 297mm;
+        margin: 7mm auto;
+        background: white;
+        break-after: page;
+      }
+      section:last-of-type {
+        break-after: auto;
+      }
+      main {
+        padding: 0 var(--pad) 22mm;
+      }
+      header,
+      footer,
+      .brand,
+      nav,
+      .route {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header,
+      footer {
+        margin: 0 var(--pad);
+        font-size: 8.6pt;
+        color: var(--grey);
+      }
+      footer {
+        position: absolute;
+        bottom: 8.5mm;
+        right: 0;
+        left: 0;
+        border-top: 1px solid var(--line);
+        padding-top: 3.4mm;
+      }
+      footer a {
+        color: var(--grey);
+        text-decoration: none;
+      }
+      footer strong {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        height: 23mm;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        gap: 2.2mm;
+        font-size: 14pt;
+        letter-spacing: -0.035em;
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .mark {
+        background: #ea5623;
+        color: #fff;
+        width: 6.2mm;
+        height: 6.2mm;
+        border-radius: 1.6mm;
+        display: grid;
+        place-items: center;
+        font-size: 11pt;
+        line-height: 1;
+      }
+      .eyebrow {
+        color: var(--orange);
+        font-size: 8.5pt;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+      h1,
+      h2 {
+        font-size: 26pt;
+        letter-spacing: -0.043em;
+        line-height: 1.15;
+      }
+      h2 {
+        padding-top: 8mm;
+      }
+      h1 span,
+      h2 span {
+        display: block;
+        font-size: 15.8pt;
+        letter-spacing: 0.01em;
+        margin-top: 1mm;
+        font-weight: 600;
+      }
+      h2 span {
+        color: var(--grey);
+      }
+      .hero {
+        background:
+          radial-gradient(ellipse at 100% -5%, #64301f 0, transparent 44%),
+          linear-gradient(110deg, #1a1920 56%, #28213a);
+        color: white;
+        padding: 8mm var(--pad) 9mm;
+      }
+      .hero .brand {
+        color: #fff;
+      }
+      .hero .eyebrow {
+        color: #ffc0a2;
+      }
+      .hero h1 {
+        margin-top: 6mm;
+      }
+      .hero h1 span {
+        color: #f3eee9;
+      }
+      .hero em {
+        color: #ff8758;
+        font-style: normal;
+      }
+      .hero svg {
+        width: 43mm;
+        margin-left: 4mm;
+        flex-shrink: 0;
+      }
+      .hero .route:first-child {
+        padding-bottom: 3mm;
+        border-bottom: 1px solid #ffffff38;
+      }
+      nav {
+        padding: 4mm 0;
+        gap: 3mm;
+        border-bottom: 1px solid var(--line);
+        font-size: 9pt;
+        font-weight: 600;
+      }
+      nav a {
+        color: #3c3356;
+        text-decoration: none;
+      }
+      nav b {
+        color: var(--orange);
+        font-size: 8pt;
+        margin-right: 1mm;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7mm;
+      }
+      .pair > div + div,
+      .pair > p + p {
+        border-left: 1px solid var(--line);
+        padding-left: 6mm;
+      }
+      .lede {
+        margin: 5mm 0;
+        color: #41414c;
+      }
+      h3 {
+        font-size: 11.8pt;
+        line-height: 1.32;
+        letter-spacing: -0.018em;
+        margin: 0 0 1.25mm;
+      }
+      h3:lang(zh-CN),
+      [lang='zh-CN'] h3 {
+        letter-spacing: 0.01em;
+      }
+      #start .step {
+        padding-block: 5mm;
+      }
+      .step {
+        position: relative;
+        padding: 4mm 0 4mm 12mm;
+        border-top: 1px solid var(--line);
+      }
+      .step .num {
+        position: absolute;
+        top: 5mm;
+        left: 0;
+        color: white;
+        background: var(--ink);
+        font-size: 11pt;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+        width: 8mm;
+        height: 8mm;
+        border-radius: 50%;
+      }
+      .note {
+        border-left: 3px solid var(--purple);
+        background: #f3effd;
+        padding: 3.6mm 4mm;
+        border-radius: 0 2mm 2mm 0;
+        margin: 4mm 0;
+      }
+      .note .pair > :last-child {
+        border-color: #0002;
+      }
+      .note h3 {
+        color: var(--purple);
+      }
+      .good {
+        border-color: var(--green);
+        background: #e9f6f0;
+      }
+      .good h3 {
+        color: var(--green);
+      }
+      .caution {
+        border-color: var(--orange);
+        background: #fdf1e9;
+      }
+      .caution h3 {
+        color: var(--orange);
+      }
+      .item {
+        border-top: 1px solid var(--line);
+        padding: 2.8mm 0;
+      }
+      .item h3 {
+        color: #36323e;
+      }
+      .case {
+        margin: 3.25mm 0 1mm;
+      }
+      .case h3 {
+        border-top: 1px solid var(--line);
+        padding: 3.4mm 0 1mm;
+        font-size: 11.4pt;
+      }
+      .case h3 span {
+        color: var(--grey);
+        font-size: 10.3pt;
+        margin-left: 3mm;
+        display: inline-block;
+      }
+      .path {
+        background: var(--night);
+        padding: 5.4mm;
+        color: white;
+        border-radius: 2.5mm;
+        margin: 4mm 0;
+      }
+      .path b {
+        color: #ffb292;
+      }
+      .path p + p {
+        margin-top: 2mm;
+      }
+      .access {
+        margin: 4mm 0 1.8mm;
+        font-size: 9pt;
+        font-weight: 700;
+        color: var(--orange);
+        letter-spacing: 0.05em;
+      }
+      .links {
+        font-size: 9.3pt;
+        display: flex;
+        justify-content: space-between;
+        gap: 3mm;
+        margin-top: 4mm;
+        flex-wrap: wrap;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+        font-size: 9.6pt;
+        overflow-wrap: anywhere;
+      }
+      @media print {
+        section {
+          height: 297mm;
+          margin: 0;
+          break-inside: avoid;
+          overflow: hidden;
+        }
+        main {
+          padding-bottom: 0;
+        }
+        body {
+          background: white;
+        }
+      }
+      @media screen and (max-width: 800px) {
+        :root {
+          --pad: 5.2vw;
+        }
+        section {
+          width: 100%;
+          min-height: auto;
+          margin: 0 auto 12px;
+        }
+        main {
+          padding-bottom: 5mm;
+        }
+        footer {
+          position: static;
+          padding-bottom: 6mm;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        nav {
+          flex-wrap: wrap;
+        }
+        .hero svg {
+          width: 25vw;
+        }
+        .pair {
+          gap: 4mm;
+        }
+        h1,
+        h2 {
+          font-size: 22pt;
+        }
+      }
+      @media screen and (max-width: 580px) {
+        body {
+          font-size: 11.3pt;
+        }
+        .pair {
+          grid-template-columns: 1fr;
+          gap: 3mm;
+        }
+        .pair > div + div,
+        .pair > p + p {
+          padding: 0;
+          border: 0;
+        }
+        .hero svg {
+          display: none;
+        }
+        .hero .eyebrow {
+          font-size: 7.4pt;
+        }
+        .case h3 span {
+          display: block;
+          margin: 1mm 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="start">
+      <div class="hero">
+        <div class="route">
+          <div class="brand"><span class="mark" aria-hidden="true">O</span>Olano</div>
+          <span class="eyebrow">Account setup · 账号接入</span>
+        </div>
+        <div class="route">
+          <h1>Connect <em>Douyin</em> to Olano<span lang="zh-CN">将抖音账号连接到 Olano</span></h1>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 180 96"
+            fill="none"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="9" y="20" width="103" height="60" rx="7" stroke="#f9e8df" />
+            <path d="M1 85H116" stroke="#f9e8df" />
+            <circle cx="54" cy="50" r="17" fill="#f87542" />
+            <path d="M46 51L52 57L63 44" stroke="white" />
+            <path d="M80 50H130" stroke="#ffb48c" stroke-dasharray="3 7" />
+            <rect x="122" y="6" width="49" height="84" rx="9" fill="#29202c" stroke="#f9e8df" />
+            <path d="M141 14H152M141 82H152" stroke="#f9e8df" />
+            <circle cx="146" cy="40" r="8" fill="#ffb48c" />
+            <path d="M132 63Q132 51 146 51Q160 51 160 63Z" fill="#ffb48c" />
+          </svg>
+        </div>
+      </div>
+      <main>
+        <nav>
+          <a href="#permissions"><b>02</b> Permissions 权限</a
+          ><a href="#help"><b>03</b> Fix a problem 排查</a
+          ><a href="#control"><b>04</b> Disconnect 解绑</a
+          ><a href="#app"><b>05</b> Own app 自有应用</a>
+        </nav>
+        <div class="pair lede">
+          <div>
+            <p>
+              Have your phone, a computer and the private link from your Olano contact ready. If
+              your company manages its own app, start on <a href="#app">page 5</a>.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <p>
+              请准备好手机、电脑和 Olano 对接人发给您的专属链接。如果贵公司使用自有应用，请先看<a
+                href="#app"
+                >第 5 页</a
+              >。
+            </p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">1</span>
+          <div class="pair">
+            <div>
+              <h3>Check the account</h3>
+              <p>
+                On your phone, open Douyin and tap <b>我</b> (Me). Check the name and Douyin ID.
+                Switch accounts now if you need to.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>先核对账号</h3>
+              <p>
+                在手机上打开抖音，点击<b>「我」</b>，核对昵称和抖音号。如需切换账号，请先切换到要接入的账号。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">2</span>
+          <div class="pair">
+            <div>
+              <h3>Open your private link</h3>
+              <p>
+                Open the link on your computer in one tab. When Douyin shows a QR code, scan it in
+                the Douyin app. Keep this tab open and finish within ten minutes.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>打开专属链接</h3>
+              <p>
+                在电脑上只打开一个授权页面。抖音显示二维码后，用抖音 App
+                扫码。请保持页面打开，在十分钟内完成授权。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">3</span>
+          <div class="pair">
+            <div>
+              <h3>Review and approve</h3>
+              <p>
+                Check the app name, account and <a href="#permissions">permissions</a>. If they
+                match your request, tap <b>同意授权</b>. Otherwise, cancel and check with your
+                contact.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>确认权限并授权</h3>
+              <p>
+                核对应用名称、账号和<a href="#permissions">权限</a
+                >。如果与您的需求一致，点击<b>「同意授权」</b>。如果有出入，请取消并联系对接人核实。
+              </p>
+            </div>
+          </div>
+        </div>
+        <aside class="note good">
+          <div class="pair">
+            <div>
+              <h3>Look for “Douyin connected”</h3>
+              <p>
+                Wait for the browser to return. Check the service name if shown. You can now close
+                the tab. If you see “Connection failed”, go to <a href="#help">page 3</a>.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>看到“Douyin connected”即连接成功</h3>
+              <p>
+                等待浏览器自动跳转。如页面显示服务方名称，请核对后关闭页面。若显示“Connection
+                failed”，请看<a href="#help">第 3 页</a>。
+              </p>
+            </div>
+          </div>
+        </aside>
+        <aside class="note caution">
+          <div class="pair">
+            <div>
+              <h3>Keep the link private</h3>
+              <p>
+                Do not share the link, QR code, password or login codes. You do not need to send
+                Olano any keys or tokens.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>请勿转发授权链接</h3>
+              <p>请勿分享链接、二维码、密码或登录验证码。您无需向 Olano 发送任何密钥或令牌。</p>
+            </div>
+          </div>
+        </aside>
+      </main>
+      <footer>
+        <a href="#start">Olano · Douyin <span lang="zh-CN">抖音账号连接指南</span></a
+        ><a href="mailto:hello@olano.ai">hello@olano.ai</a><strong>01 / 05</strong>
+      </footer>
+    </section>
+    <section id="permissions">
+      <header>
+        <div class="brand"><span class="mark" aria-hidden="true">O</span>Olano</div>
+        <span class="eyebrow">Permissions · 授权范围</span>
+      </header>
+      <main>
+        <h2>What are you approving?<span lang="zh-CN">您授权了哪些操作？</span></h2>
+        <div class="pair lede">
+          <div>
+            <p>
+              Each link requests profile access and up to two other permissions. Check them against
+              your plans.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <p>
+              每条链接都会请求基本资料权限，最多再请求两项权限。请逐项核对，确认都符合事先约定的用途。
+            </p>
+          </div>
+        </div>
+        <aside class="note">
+          <div class="pair">
+            <div>
+              <h3>Example · Listing your videos</h3>
+              <p>
+                To list videos, allow profile and video access. If the app asks to publish, check
+                with your contact.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>示例 · 查看视频列表</h3>
+              <p>
+                如果只想查看近期视频，授权基本资料和视频列表即可。如果还要求发布权限，请先暂停，向对接人核实原因。
+              </p>
+            </div>
+          </div>
+        </aside>
+        <div class="pair item">
+          <div>
+            <h3>Profile and videos</h3>
+            <p>
+              Your profile identifies the account. Video access lets the assistant list your videos
+              or read details.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <h3>基本资料与视频</h3>
+            <p>基本资料用于识别接入的账号。授权视频访问后，助手可以列出您的视频或查看视频详情。</p>
+          </div>
+        </div>
+        <div class="pair item">
+          <div>
+            <h3>Comments</h3>
+            <p>
+              You can authorize the assistant to read and reply. Only eligible enterprise accounts
+              can pin comments.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <h3>评论</h3>
+            <p>助手可能会读取并回复您视频下的评论。置顶评论需要符合条件的企业号。</p>
+          </div>
+        </div>
+        <div class="pair item">
+          <div>
+            <h3>Posting videos</h3>
+            <p>
+              Publishing requires separate permission. Ask who reviews posts and whether uploads are
+              enabled before sharing media.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <h3>发布视频</h3>
+            <p>发布视频需要单独授权。提供素材前，请确认由谁审核发布内容，以及服务是否允许上传。</p>
+          </div>
+        </div>
+        <div class="pair item">
+          <div>
+            <h3>Reports</h3>
+            <p>
+              Account statistics and video statistics use separate permissions. New data may take
+              time to appear.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <h3>数据报告</h3>
+            <p>账号数据和视频数据需要分别授权。最新数据可能会延迟显示。</p>
+          </div>
+        </div>
+        <div class="pair item">
+          <div>
+            <h3>Direct messages</h3>
+            <p>
+              Connecting alone does not open your inbox. Receiving new message events requires
+              separate approval from Douyin.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <h3>私信</h3>
+            <p>仅连接账号不会开放私信收件箱。接收新私信事件还需获得抖音的单独批准。</p>
+          </div>
+        </div>
+        <aside class="note good">
+          <div class="pair">
+            <div>
+              <h3>Try a read-only check</h3>
+              <p>
+                Ask, “Which account is connected? What can you access? Check only. Do not post or
+                reply.”
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>先做一次只读检查</h3>
+              <p>可以问助手：“连接的是哪个账号？可以访问哪些内容？只查询，不要发布或回复。”</p>
+            </div>
+          </div>
+        </aside>
+      </main>
+      <footer>
+        <a href="#start">Olano · Douyin <span lang="zh-CN">抖音账号连接指南</span></a
+        ><a href="mailto:hello@olano.ai">hello@olano.ai</a><strong>02 / 05</strong>
+      </footer>
+    </section>
+    <section id="help">
+      <header>
+        <div class="brand"><span class="mark" aria-hidden="true">O</span>Olano</div>
+        <span class="eyebrow">Troubleshooting · 常见问题</span>
+      </header>
+      <main>
+        <h2>If the connection fails<span lang="zh-CN">连接失败时怎么办</span></h2>
+        <div class="pair lede">
+          <div>
+            <p>
+              Find the message or symptom below. If you open a replacement link, close the old tab
+              and finish in the new one.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <p>
+              请根据页面提示或实际情况选择对应的处理方法。使用新链接时，请关闭旧页面，在新页面完成授权。
+            </p>
+          </div>
+        </div>
+        <aside class="note caution">
+          <div class="pair">
+            <div>
+              <h3>Wrong account?</h3>
+              <p>
+                Before approving, cancel and switch accounts. If you already approved,
+                <a href="#control">revoke access</a> on that account and tell your contact before
+                trying again.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>选错了账号？</h3>
+              <p>
+                如果尚未授权，请取消并切换账号。如果已经授权，请先在该账号中<a href="#control"
+                  >撤销授权</a
+                >并通知对接人，然后再重新连接。
+              </p>
+            </div>
+          </div>
+        </aside>
+        <div class="case">
+          <h3>
+            “This connection link is invalid or expired.” <span lang="zh-CN">链接无效或已过期</span>
+          </h3>
+          <div class="pair">
+            <div>
+              <p>
+                Ask your contact for a new link. A link stops working once a connection succeeds or
+                the service replaces it.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <p>请向对接人索取新链接。连接成功或服务方更换链接后，旧链接就不能再用了。</p>
+            </div>
+          </div>
+        </div>
+        <div class="case">
+          <h3>“Connection failed” <span lang="zh-CN">连接失败</span></h3>
+          <div class="pair">
+            <div>
+              <p>
+                If you cancelled on purpose, you can stop. Otherwise, ask for a fresh link. Open it
+                once and finish within ten minutes.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <p>
+                如果是您主动取消的，无需继续。如需重试，请索取新链接，只打开一次，并在十分钟内完成。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="case">
+          <h3>No QR code or a redirect error <span lang="zh-CN">没有二维码或跳转出错</span></h3>
+          <div class="pair">
+            <div>
+              <p>
+                Open the newest link in a desktop browser. If you see <code>redirect_uri</code>, ask
+                your administrator to check the full return address on <a href="#app">page 5</a>.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <p>
+                请用电脑浏览器打开最新链接。若提示 <code>redirect_uri</code> 错误，请让管理员按<a
+                  href="#app"
+                  >第 5 页</a
+                >核对完整回调地址。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="case">
+          <h3>A feature is missing after setup <span lang="zh-CN">已连接，但功能不可用</span></h3>
+          <div class="pair">
+            <div>
+              <p>
+                Ask your contact to check what Douyin granted and which actions the service allows.
+                Repeating the same approval cannot unlock a missing feature.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <p>
+                请让对接人核实抖音实际授予的权限和服务方启用的操作。重复相同的授权无法开通缺失的功能。
+              </p>
+            </div>
+          </div>
+        </div>
+        <aside class="note">
+          <div class="pair">
+            <div>
+              <h3>What to send to support</h3>
+              <p>
+                Send the step, time and error text to
+                <a href="mailto:hello@olano.ai">hello@olano.ai</a>. Leave out URLs, codes, QR images
+                and personal details.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>如何向客服说明问题</h3>
+              <p>
+                请将出错步骤、时间和错误提示发至
+                <a href="mailto:hello@olano.ai">hello@olano.ai</a
+                >。请勿附上网址、验证码、二维码或个人资料。
+              </p>
+            </div>
+          </div>
+        </aside>
+      </main>
+      <footer>
+        <a href="#start">Olano · Douyin <span lang="zh-CN">抖音账号连接指南</span></a
+        ><a href="mailto:hello@olano.ai">hello@olano.ai</a><strong>03 / 05</strong>
+      </footer>
+    </section>
+    <section id="control">
+      <header>
+        <div class="brand"><span class="mark" aria-hidden="true">O</span>Olano</div>
+        <span class="eyebrow">Account controls · 账号管理</span>
+      </header>
+      <main>
+        <h2>Change or remove access<span lang="zh-CN">更改或撤销授权</span></h2>
+        <div class="pair lede">
+          <div>
+            <p>
+              You can stop access in Douyin at any time. If you connected the wrong account, switch
+              to that account before following these steps.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <p>
+              您可以随时在抖音中撤销授权。如果之前连错了账号，请先切换到当时授权的账号，再按以下步骤操作。
+            </p>
+          </div>
+        </div>
+        <div class="path">
+          <p>
+            <b>In Douyin</b> &nbsp; Me › Settings › Account and security › Authorization management
+          </p>
+          <p lang="zh-CN"><b>抖音 App</b> &nbsp; 我 › 右上角菜单 › 设置 › 账号与安全 › 授权管理</p>
+        </div>
+        <div class="step">
+          <span class="num">1</span>
+          <div class="pair">
+            <div>
+              <h3>Revoke the app’s access</h3>
+              <p>
+                Select the app you approved, check its name and remove its authorization. Menu
+                labels may vary by app version.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>撤销应用授权</h3>
+              <p>找到当时授权的应用，核对名称后取消授权。不同版本的抖音菜单名称可能略有不同。</p>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">2</span>
+          <div class="pair">
+            <div>
+              <h3>Ask to remove the connection</h3>
+              <p>
+                Ask the service operator to delete the connection and its saved events. Request
+                confirmation.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>请服务方删除连接</h3>
+              <p>
+                如需一并清除服务方的记录，请联系服务方删除该连接及其保存的事件，并请对方确认结果。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="access">While connected · <span lang="zh-CN">连接期间</span></div>
+        <div class="pair item">
+          <div>
+            <h3>Renewing access</h3>
+            <p>
+              The hosted service can refresh access. If it asks you to reconnect, get a new link and
+              repeat <a href="#start">page 1</a>.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <h3>续期与重新授权</h3>
+            <p>
+              授权有效期内，托管服务可以自动刷新访问凭证。授权到期后，请索取新链接，按<a
+                href="#start"
+                >第 1 页</a
+              >重新授权。
+            </p>
+          </div>
+        </div>
+        <div class="pair item">
+          <div>
+            <h3>Changing permissions</h3>
+            <p>
+              Tell your contact which tasks you want. Check the full list on the new approval
+              screen, including any permissions you want to keep.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <h3>更改权限</h3>
+            <p>
+              请告诉对接人您需要哪些功能。在新授权页面核对全部权限，确认想保留的权限仍在列表中。
+            </p>
+          </div>
+        </div>
+        <aside class="note good">
+          <div class="pair">
+            <div>
+              <h3>Before allowing posts or replies</h3>
+              <p>
+                Agree on who reviews content. Ask for read-only access until your team is ready.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>开通发布或回复前</h3>
+              <p>请先约定由谁审核内容。团队准备就绪之前，可以请服务方仅开启只读功能。</p>
+            </div>
+          </div>
+        </aside>
+        <div class="links">
+          <a
+            href="https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/sdk/mobile-app/permission/overall-permission"
+            >Douyin authorization help · 抖音授权说明</a
+          >
+        </div>
+      </main>
+      <footer>
+        <a href="#start">Olano · Douyin <span lang="zh-CN">抖音账号连接指南</span></a
+        ><a href="mailto:hello@olano.ai">hello@olano.ai</a><strong>04 / 05</strong>
+      </footer>
+    </section>
+    <section id="app">
+      <header>
+        <div class="brand"><span class="mark" aria-hidden="true">O</span>Olano</div>
+        <span class="eyebrow">Company administrators · 企业管理员</span>
+      </header>
+      <main>
+        <h2>If your company owns the app<span lang="zh-CN">使用贵公司自己的应用</span></h2>
+        <div class="pair lede">
+          <div>
+            <p>
+              Only your app administrator needs this page. If Olano manages the app and sent you a
+              connection link, go to <a href="#start">page 1</a>.
+            </p>
+          </div>
+          <div lang="zh-CN">
+            <p>
+              本页仅供应用管理员使用。如果由 Olano 管理应用，且您已收到授权链接，请直接看<a
+                href="#start"
+                >第 1 页</a
+              >。
+            </p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">1</span>
+          <div class="pair">
+            <div>
+              <h3>Confirm eligibility</h3>
+              <p>
+                In the <a href="https://developer.open-douyin.com/">Douyin Open Platform</a>,
+                complete developer verification. Create or select a website app. Check whether the
+                account is eligible to grant access.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>确认接入资格</h3>
+              <p>
+                在<a href="https://developer.open-douyin.com/">抖音开放平台</a
+                >完成开发者认证，创建或选择网站应用。确认要接入的抖音账号符合授权条件。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">2</span>
+          <div class="pair">
+            <div>
+              <h3>Register the full return address</h3>
+              <p>
+                Ask the service operator for the exact HTTPS address. Register the domain and path
+                together. For this hosted server the path is <code>/oauth/douyin/callback</code>.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>登记完整回调地址</h3>
+              <p>
+                请向服务方索取准确的 HTTPS 回调地址，同时登记域名和路径。本托管服务使用的路径是
+                <code>/oauth/douyin/callback</code>。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">3</span>
+          <div class="pair">
+            <div>
+              <h3>Choose the features</h3>
+              <p>
+                Request only the capabilities you need. Check the console for approval. Your
+                operator configures the app credentials securely on the server.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>选择所需功能</h3>
+              <p>
+                仅申请实际需要的能力，并在控制台确认审核结果。由服务方在服务器上安全配置应用凭证。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">4</span>
+          <div class="pair">
+            <div>
+              <h3>Invite the account owner</h3>
+              <p>
+                Have the operator issue a private link for each account. The owner follows
+                <a href="#start">page 1</a>. Verify the connected account and permissions before
+                enabling writes.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>邀请账号持有人授权</h3>
+              <p>
+                请服务方为每个账号分别生成专属链接。由账号持有人按<a href="#start">第 1 页</a
+                >操作。确认账号和权限无误后，再开启发布或回复功能。
+              </p>
+            </div>
+          </div>
+        </div>
+        <aside class="note">
+          <div class="pair">
+            <div>
+              <h3>Running the single-account version?</h3>
+              <p>
+                Your technical team manages access and replaces expired credentials. That setup has
+                no built-in refresh. Follow the single-account guide below.
+              </p>
+            </div>
+            <div lang="zh-CN">
+              <h3>使用独立的单账号版本？</h3>
+              <p>
+                由技术团队管理访问权限并更换过期凭证。单账号模式没有内置自动刷新功能，请参阅下方单账号指南。
+              </p>
+            </div>
+          </div>
+        </aside>
+        <div class="links">
+          <a href="https://github.com/olano-ai/mcp-douyin/blob/main/docs/customer-oauth.md"
+            >Hosted setup · 托管服务</a
+          ><a href="https://github.com/olano-ai/mcp-douyin/blob/main/docs/connect-your-douyin.md"
+            >Single account · 单账号</a
+          ><a
+            href="https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/sdk/web-app/web/permission"
+            >Douyin docs · 抖音文档</a
+          >
+        </div>
+      </main>
+      <footer>
+        <a href="#start">Olano · Douyin <span lang="zh-CN">抖音账号连接指南</span></a
+        ><a href="mailto:hello@olano.ai">hello@olano.ai</a><strong>05 / 05</strong>
+      </footer>
+    </section>
+  </body>
+</html>

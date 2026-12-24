@@ -1,8 +1,8 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { decodeEncryptionKey } from "../config.js";
-import type { DouyinCredentials } from "../oauth/douyin.js";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { decodeEncryptionKey } from '../config.js';
+import type { DouyinCredentials } from '../oauth/douyin.js';
 
 interface EncryptedValue {
   iv: string;
@@ -53,11 +53,11 @@ export interface ResolvedConnection {
 }
 
 function hash(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
+  return createHash('sha256').update(value).digest('hex');
 }
 
 function secret(): string {
-  return randomBytes(32).toString("base64url");
+  return randomBytes(32).toString('base64url');
 }
 
 function validConnectionId(value: string): boolean {
@@ -72,24 +72,31 @@ export class ConnectionStore {
   constructor(path: string, encryptionKey: string) {
     this.path = resolve(path);
     this.key = decodeEncryptionKey(encryptionKey);
-    if (this.key.length !== 32) throw new Error("Connection encryption key must be 32 bytes");
+    if (this.key.length !== 32) throw new Error('Connection encryption key must be 32 bytes');
   }
 
   private async exclusive<T>(operation: () => Promise<T>): Promise<T> {
     const previous = this.lock;
     let release!: () => void;
-    this.lock = new Promise<void>(resolveLock => { release = resolveLock; });
+    this.lock = new Promise<void>((resolveLock) => {
+      release = resolveLock;
+    });
     await previous;
-    try { return await operation(); } finally { release(); }
+    try {
+      return await operation();
+    } finally {
+      release();
+    }
   }
 
   private async read(): Promise<StoreFile> {
     try {
-      const parsed = JSON.parse(await readFile(this.path, "utf8")) as StoreFile;
-      if (parsed.version !== 1 || !Array.isArray(parsed.connections)) throw new Error("Unsupported connection store format");
+      const parsed = JSON.parse(await readFile(this.path, 'utf8')) as StoreFile;
+      if (parsed.version !== 1 || !Array.isArray(parsed.connections))
+        throw new Error('Unsupported connection store format');
       return parsed;
     } catch (error: any) {
-      if (error?.code === "ENOENT") return { version: 1, connections: [] };
+      if (error?.code === 'ENOENT') return { version: 1, connections: [] };
       throw error;
     }
   }
@@ -97,37 +104,49 @@ export class ConnectionStore {
   private async write(store: StoreFile): Promise<void> {
     await mkdir(dirname(this.path), { recursive: true });
     const temp = `${this.path}.${process.pid}.${randomUUID()}.tmp`;
-    await writeFile(temp, `${JSON.stringify(store, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+    await writeFile(temp, `${JSON.stringify(store, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
     await rename(temp, this.path);
   }
 
   private encrypt(connectionId: string, credentials: DouyinCredentials): EncryptedValue {
     const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", this.key, iv);
+    const cipher = createCipheriv('aes-256-gcm', this.key, iv);
     cipher.setAAD(Buffer.from(connectionId));
-    const ciphertext = Buffer.concat([cipher.update(JSON.stringify(credentials), "utf8"), cipher.final()]);
-    return { iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64") };
+    const ciphertext = Buffer.concat([
+      cipher.update(JSON.stringify(credentials), 'utf8'),
+      cipher.final(),
+    ]);
+    return {
+      iv: iv.toString('base64'),
+      tag: cipher.getAuthTag().toString('base64'),
+      ciphertext: ciphertext.toString('base64'),
+    };
   }
 
   private decrypt(record: ConnectionRecord): DouyinCredentials {
-    if (!record.credentials) throw new Error("Douyin account is not connected");
+    if (!record.credentials) throw new Error('Douyin account is not connected');
     const encrypted = record.credentials;
-    const decipher = createDecipheriv("aes-256-gcm", this.key, Buffer.from(encrypted.iv, "base64"));
+    const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(encrypted.iv, 'base64'));
     decipher.setAAD(Buffer.from(record.id));
-    decipher.setAuthTag(Buffer.from(encrypted.tag, "base64"));
+    decipher.setAuthTag(Buffer.from(encrypted.tag, 'base64'));
     const plaintext = Buffer.concat([
-      decipher.update(Buffer.from(encrypted.ciphertext, "base64")),
-      decipher.final()
-    ]).toString("utf8");
+      decipher.update(Buffer.from(encrypted.ciphertext, 'base64')),
+      decipher.final(),
+    ]).toString('utf8');
     return JSON.parse(plaintext) as DouyinCredentials;
   }
 
-  async create(requestedId: string | undefined, requestedScopes: string[]): Promise<CreatedConnection> {
+  async create(
+    requestedId: string | undefined,
+    requestedScopes: string[],
+  ): Promise<CreatedConnection> {
     return this.exclusive(async () => {
       const store = await this.read();
       const connectionId = requestedId?.trim() || randomUUID();
-      if (!validConnectionId(connectionId)) throw new Error("connection_id must be 1-128 URL-safe characters");
-      if (store.connections.some(record => record.id === connectionId)) throw new Error("connection_id already exists");
+      if (!validConnectionId(connectionId))
+        throw new Error('connection_id must be 1-128 URL-safe characters');
+      if (store.connections.some((record) => record.id === connectionId))
+        throw new Error('connection_id already exists');
       const setupToken = secret();
       const mcpBearerToken = secret();
       const now = new Date().toISOString();
@@ -137,7 +156,7 @@ export class ConnectionStore {
         mcpBearerTokenHash: hash(mcpBearerToken),
         createdAt: now,
         updatedAt: now,
-        requestedScopes
+        requestedScopes,
       });
       await this.write(store);
       return { connectionId, setupToken, mcpBearerToken };
@@ -147,8 +166,8 @@ export class ConnectionStore {
   async prepareReconnect(connectionId: string, requestedScopes: string[]): Promise<string> {
     return this.exclusive(async () => {
       const store = await this.read();
-      const record = store.connections.find(item => item.id === connectionId);
-      if (!record) throw new Error("Connection not found");
+      const record = store.connections.find((item) => item.id === connectionId);
+      if (!record) throw new Error('Connection not found');
       const setupToken = secret();
       record.setupTokenHash = hash(setupToken);
       delete record.oauthStateHash;
@@ -160,11 +179,13 @@ export class ConnectionStore {
     });
   }
 
-  async beginAuthorization(setupToken: string): Promise<{ connectionId: string; state: string; requestedScopes: string[] }> {
+  async beginAuthorization(
+    setupToken: string,
+  ): Promise<{ connectionId: string; state: string; requestedScopes: string[] }> {
     return this.exclusive(async () => {
       const store = await this.read();
-      const record = store.connections.find(item => item.setupTokenHash === hash(setupToken));
-      if (!record) throw new Error("Invalid or expired setup token");
+      const record = store.connections.find((item) => item.setupTokenHash === hash(setupToken));
+      if (!record) throw new Error('Invalid or expired setup token');
       const state = secret();
       record.oauthStateHash = hash(state);
       record.oauthStateExpiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
@@ -177,9 +198,13 @@ export class ConnectionStore {
   async consumeAuthorizationState(state: string): Promise<string> {
     return this.exclusive(async () => {
       const store = await this.read();
-      const record = store.connections.find(item => item.oauthStateHash === hash(state));
-      if (!record || !record.oauthStateExpiresAt || Date.parse(record.oauthStateExpiresAt) < Date.now()) {
-        throw new Error("Invalid or expired OAuth state");
+      const record = store.connections.find((item) => item.oauthStateHash === hash(state));
+      if (
+        !record ||
+        !record.oauthStateExpiresAt ||
+        Date.parse(record.oauthStateExpiresAt) < Date.now()
+      ) {
+        throw new Error('Invalid or expired OAuth state');
       }
       delete record.oauthStateHash;
       delete record.oauthStateExpiresAt;
@@ -189,11 +214,14 @@ export class ConnectionStore {
     });
   }
 
-  async completeAuthorization(connectionId: string, credentials: DouyinCredentials): Promise<string> {
+  async completeAuthorization(
+    connectionId: string,
+    credentials: DouyinCredentials,
+  ): Promise<string> {
     return this.exclusive(async () => {
       const store = await this.read();
-      const record = store.connections.find(item => item.id === connectionId);
-      if (!record) throw new Error("Connection not found");
+      const record = store.connections.find((item) => item.id === connectionId);
+      if (!record) throw new Error('Connection not found');
       const now = new Date().toISOString();
       record.credentials = this.encrypt(record.id, credentials);
       record.connectedAt = now;
@@ -207,7 +235,7 @@ export class ConnectionStore {
   async resolveMcpBearerToken(token: string): Promise<ResolvedConnection | undefined> {
     return this.exclusive(async () => {
       const store = await this.read();
-      const record = store.connections.find(item => item.mcpBearerTokenHash === hash(token));
+      const record = store.connections.find((item) => item.mcpBearerTokenHash === hash(token));
       if (!record?.credentials) return undefined;
       return { connectionId: record.id, credentials: this.decrypt(record) };
     });
@@ -216,8 +244,8 @@ export class ConnectionStore {
   async updateCredentials(connectionId: string, credentials: DouyinCredentials): Promise<void> {
     await this.exclusive(async () => {
       const store = await this.read();
-      const record = store.connections.find(item => item.id === connectionId);
-      if (!record) throw new Error("Connection not found");
+      const record = store.connections.find((item) => item.id === connectionId);
+      if (!record) throw new Error('Connection not found');
       record.credentials = this.encrypt(record.id, credentials);
       record.updatedAt = new Date().toISOString();
       await this.write(store);
@@ -227,7 +255,7 @@ export class ConnectionStore {
   async clearCredentials(connectionId: string): Promise<void> {
     await this.exclusive(async () => {
       const store = await this.read();
-      const record = store.connections.find(item => item.id === connectionId);
+      const record = store.connections.find((item) => item.id === connectionId);
       if (!record) return;
       delete record.credentials;
       delete record.connectedAt;
@@ -239,7 +267,7 @@ export class ConnectionStore {
   async status(connectionId: string): Promise<ConnectionStatus | undefined> {
     return this.exclusive(async () => {
       const store = await this.read();
-      const record = store.connections.find(item => item.id === connectionId);
+      const record = store.connections.find((item) => item.id === connectionId);
       if (!record) return undefined;
       const credentials = record.credentials ? this.decrypt(record) : undefined;
       return {
@@ -252,7 +280,7 @@ export class ConnectionStore {
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
         connectedAt: record.connectedAt,
-        requestedScopes: record.requestedScopes ?? []
+        requestedScopes: record.requestedScopes ?? [],
       };
     });
   }
@@ -261,10 +289,14 @@ export class ConnectionStore {
     return this.exclusive(async () => {
       const store = await this.read();
       const before = store.connections.length;
-      store.connections = store.connections.filter(item => item.id !== connectionId);
+      store.connections = store.connections.filter((item) => item.id !== connectionId);
       if (store.connections.length === before) return false;
       await this.write(store);
-      try { await unlink(this.eventStorePath(connectionId)); } catch (error: any) { if (error?.code !== "ENOENT") throw error; }
+      try {
+        await unlink(this.eventStorePath(connectionId));
+      } catch (error: any) {
+        if (error?.code !== 'ENOENT') throw error;
+      }
       return true;
     });
   }
@@ -284,7 +316,7 @@ export class ConnectionStore {
   }
 
   eventStorePath(connectionId: string): string {
-    const name = createHash("sha256").update(connectionId).digest("hex");
-    return join(dirname(this.path), "douyin-events", `${name}.jsonl`);
+    const name = createHash('sha256').update(connectionId).digest('hex');
+    return join(dirname(this.path), 'douyin-events', `${name}.jsonl`);
   }
 }

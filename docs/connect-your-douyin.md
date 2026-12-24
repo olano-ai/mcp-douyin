@@ -16,13 +16,13 @@ tokens but automates a logged-in web session — see
 
 Five values, which go into `.env` or your MCP client config:
 
-| Variable | What it is | Who gets it |
-|---|---|---|
-| `DOUYIN_CLIENT_KEY` | Application ID | Developer (app owner) |
-| `DOUYIN_CLIENT_SECRET` | Application secret | Developer (app owner) |
-| `DOUYIN_ACCESS_TOKEN` | Per-account token, ~15 days | Account owner, via OAuth |
+| Variable               | What it is                        | Who gets it              |
+| ---------------------- | --------------------------------- | ------------------------ |
+| `DOUYIN_CLIENT_KEY`    | Application ID                    | Developer (app owner)    |
+| `DOUYIN_CLIENT_SECRET` | Application secret                | Developer (app owner)    |
+| `DOUYIN_ACCESS_TOKEN`  | Per-account token, ~15 days       | Account owner, via OAuth |
 | `DOUYIN_REFRESH_TOKEN` | Renews the access token, ~30 days | Account owner, via OAuth |
-| `DOUYIN_OPEN_ID` | The authorized account's ID | Returned with the tokens |
+| `DOUYIN_OPEN_ID`       | The authorized account's ID       | Returned with the tokens |
 
 Part 1 is done once, by whoever owns the developer application. Part 2 is done
 once per Douyin account you want the agent to operate.
@@ -71,16 +71,16 @@ not accepted, so for local development use an HTTPS tunnel.
 Each capability is requested separately in the console and reviewed separately.
 Request only what you will use:
 
-| Capability | Scope | Used for |
-|---|---|---|
-| 用户信息 | `user_info` | `douyin_get_account`, authorization status |
-| 视频管理 | `video.list`, `video.data` | `douyin_list_videos`, `douyin_get_video` |
-| 评论管理（普通号） | `item.comment` | Comments on an ordinary creator account |
-| 评论管理（企业号） | `video.comment` | Comments **and pinning** on an enterprise account |
-| 视频发布 | `video.create.bind` | `douyin_upload_video`, `douyin_publish_video` |
-| 视频数据 | `data.external.item` | `douyin_get_video_metrics` |
-| 账号数据 | `data.external.user` | `douyin_get_account_metrics` |
-| 私信 (IM) | gated, product-specific | Official messaging events |
+| Capability         | Scope                      | Used for                                          |
+| ------------------ | -------------------------- | ------------------------------------------------- |
+| 用户信息           | `user_info`                | `douyin_get_account`, authorization status        |
+| 视频管理           | `video.list`, `video.data` | `douyin_list_videos`, `douyin_get_video`          |
+| 评论管理（普通号） | `item.comment`             | Comments on an ordinary creator account           |
+| 评论管理（企业号） | `video.comment`            | Comments **and pinning** on an enterprise account |
+| 视频发布           | `video.create.bind`        | `douyin_upload_video`, `douyin_publish_video`     |
+| 视频数据           | `data.external.item`       | `douyin_get_video_metrics`                        |
+| 账号数据           | `data.external.user`       | `douyin_get_account_metrics`                      |
+| 私信 (IM)          | gated, product-specific    | Official messaging events                         |
 
 Reviews ask what your product does and may require a demo, screenshots or a
 privacy policy. Expect days, not minutes. Comment pinning requires an
@@ -208,14 +208,14 @@ usable — that last list is the real answer to "did my scopes work?".
 
 ### Troubleshooting
 
-| Symptom | Cause |
-|---|---|
-| `redirect_uri` error on the authorization screen | Domain doesn't match the registered callback domain, or wasn't URL-encoded |
-| Authorization succeeds, API calls return a scope error | The capability wasn't approved, or `DOUYIN_SCOPES` lists something Douyin didn't grant |
-| `douyin_get_authorization_status` shows `authorized: false` | Access token expired or belongs to a different `open_id` |
-| Comment pinning rejected | Not an enterprise account, or `DOUYIN_COMMENT_MODE` isn't `enterprise` |
-| Account analytics empty right after connecting | Douyin's account data is offline/delayed; it is not complete immediately after first authorization |
-| Video upload rejected above 300MB | This tool implements the single-request upload path only |
+| Symptom                                                     | Cause                                                                                              |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `redirect_uri` error on the authorization screen            | Domain doesn't match the registered callback domain, or wasn't URL-encoded                         |
+| Authorization succeeds, API calls return a scope error      | The capability wasn't approved, or `DOUYIN_SCOPES` lists something Douyin didn't grant             |
+| `douyin_get_authorization_status` shows `authorized: false` | Access token expired or belongs to a different `open_id`                                           |
+| Comment pinning rejected                                    | Not an enterprise account, or `DOUYIN_COMMENT_MODE` isn't `enterprise`                             |
+| Account analytics empty right after connecting              | Douyin's account data is offline/delayed; it is not complete immediately after first authorization |
+| Video upload rejected above 300MB                           | This tool implements the single-request upload path only                                           |
 
 ---
 
@@ -225,13 +225,13 @@ usable — that last list is the real answer to "did my scopes work?".
 
 五个值，填入 `.env` 或 MCP 客户端配置：
 
-| 变量 | 含义 | 由谁获取 |
-|---|---|---|
-| `DOUYIN_CLIENT_KEY` | 应用唯一标识 | 开发者（应用所有者） |
-| `DOUYIN_CLIENT_SECRET` | 应用密钥 | 开发者（应用所有者） |
-| `DOUYIN_ACCESS_TOKEN` | 账号级令牌，约 15 天 | 账号所有者通过 OAuth 授权 |
+| 变量                   | 含义                            | 由谁获取                  |
+| ---------------------- | ------------------------------- | ------------------------- |
+| `DOUYIN_CLIENT_KEY`    | 应用唯一标识                    | 开发者（应用所有者）      |
+| `DOUYIN_CLIENT_SECRET` | 应用密钥                        | 开发者（应用所有者）      |
+| `DOUYIN_ACCESS_TOKEN`  | 账号级令牌，约 15 天            | 账号所有者通过 OAuth 授权 |
 | `DOUYIN_REFRESH_TOKEN` | 用于刷新 access_token，约 30 天 | 账号所有者通过 OAuth 授权 |
-| `DOUYIN_OPEN_ID` | 被授权账号的标识 | 与令牌一起返回 |
+| `DOUYIN_OPEN_ID`       | 被授权账号的标识                | 与令牌一起返回            |
 
 第一部分只做一次（由应用所有者完成）。第二部分对每个需要接入的抖音账号各做一次。
 
@@ -271,16 +271,16 @@ usable — that last list is the real answer to "did my scopes work?".
 **第 5 步：申请所需能力（权限）。**
 每项能力都要在控制台单独申请、单独审核，按实际使用申请即可：
 
-| 能力 | scope | 用途 |
-|---|---|---|
-| 用户信息 | `user_info` | `douyin_get_account`、授权状态查询 |
-| 视频管理 | `video.list`、`video.data` | `douyin_list_videos`、`douyin_get_video` |
-| 评论管理（普通号） | `item.comment` | 普通创作者账号的评论 |
-| 评论管理（企业号） | `video.comment` | 企业号评论管理**及置顶** |
-| 视频发布 | `video.create.bind` | `douyin_upload_video`、`douyin_publish_video` |
-| 视频数据 | `data.external.item` | `douyin_get_video_metrics` |
-| 账号数据 | `data.external.user` | `douyin_get_account_metrics` |
-| 私信（IM） | 受限，按具体产品路径 | 官方私信事件 |
+| 能力               | scope                      | 用途                                          |
+| ------------------ | -------------------------- | --------------------------------------------- |
+| 用户信息           | `user_info`                | `douyin_get_account`、授权状态查询            |
+| 视频管理           | `video.list`、`video.data` | `douyin_list_videos`、`douyin_get_video`      |
+| 评论管理（普通号） | `item.comment`             | 普通创作者账号的评论                          |
+| 评论管理（企业号） | `video.comment`            | 企业号评论管理**及置顶**                      |
+| 视频发布           | `video.create.bind`        | `douyin_upload_video`、`douyin_publish_video` |
+| 视频数据           | `data.external.item`       | `douyin_get_video_metrics`                    |
+| 账号数据           | `data.external.user`       | `douyin_get_account_metrics`                  |
+| 私信（IM）         | 受限，按具体产品路径       | 官方私信事件                                  |
 
 审核会核查产品用途，可能要求演示、截图或隐私政策，通常需要数天。评论置顶要求
 **企业号**，此时设置 `DOUYIN_COMMENT_MODE=enterprise`；普通号设为 `creator`。
@@ -395,14 +395,14 @@ npm install && npm run build && npm start
 
 ### 常见问题排查
 
-| 现象 | 原因 |
-|---|---|
-| 授权页面提示 `redirect_uri` 错误 | 域名与登记的回调域名不一致，或未做 URL 编码 |
-| 授权成功但接口报权限错误 | 该能力未审核通过，或 `DOUYIN_SCOPES` 写了未授予的 scope |
-| `douyin_get_authorization_status` 返回 `authorized: false` | access_token 已过期，或与 `open_id` 不匹配 |
-| 评论置顶被拒 | 非企业号，或 `DOUYIN_COMMENT_MODE` 不是 `enterprise` |
-| 刚授权后账号数据为空 | 抖音账号数据为离线延迟数据，首次授权后不会立即完整 |
-| 超过 300MB 的视频上传失败 | 当前工具仅实现单请求上传，大文件需分片上传 |
+| 现象                                                       | 原因                                                    |
+| ---------------------------------------------------------- | ------------------------------------------------------- |
+| 授权页面提示 `redirect_uri` 错误                           | 域名与登记的回调域名不一致，或未做 URL 编码             |
+| 授权成功但接口报权限错误                                   | 该能力未审核通过，或 `DOUYIN_SCOPES` 写了未授予的 scope |
+| `douyin_get_authorization_status` 返回 `authorized: false` | access_token 已过期，或与 `open_id` 不匹配              |
+| 评论置顶被拒                                               | 非企业号，或 `DOUYIN_COMMENT_MODE` 不是 `enterprise`    |
+| 刚授权后账号数据为空                                       | 抖音账号数据为离线延迟数据，首次授权后不会立即完整      |
+| 超过 300MB 的视频上传失败                                  | 当前工具仅实现单请求上传，大文件需分片上传              |
 
 ---
 

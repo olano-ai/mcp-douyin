@@ -22,17 +22,17 @@ npm run dev
 
 ## Project layout
 
-| Path | Contents |
-|---|---|
-| `src/index.ts` | Entrypoint: config, provider wiring, transport selection |
-| `src/server.ts` | MCP server construction |
-| `src/http.ts` | Streamable HTTP transport, webhook endpoint, health check |
-| `src/config.ts` | Environment-driven runtime configuration |
-| `src/types.ts` | Provider interface and shared types |
-| `src/providers/` | `official`, `browser` and `hybrid` providers |
-| `src/events/` | Normalized webhook/event store |
-| `src/tools/` | MCP tool registration |
-| `docs/` | Douyin setup, customer OAuth, messaging, browser provider, legal |
+| Path             | Contents                                                         |
+| ---------------- | ---------------------------------------------------------------- |
+| `src/index.ts`   | Entrypoint: config, provider wiring, transport selection         |
+| `src/server.ts`  | MCP server construction                                          |
+| `src/http.ts`    | Streamable HTTP transport, webhook endpoint, health check        |
+| `src/config.ts`  | Environment-driven runtime configuration                         |
+| `src/types.ts`   | Provider interface and shared types                              |
+| `src/providers/` | `official`, `browser` and `hybrid` providers                     |
+| `src/events/`    | Normalized webhook/event store                                   |
+| `src/tools/`     | MCP tool registration                                            |
+| `docs/`          | Douyin setup, customer OAuth, messaging, browser provider, legal |
 
 ## Design rules
 

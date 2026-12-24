@@ -58,15 +58,15 @@ Open **Capability Management** for the application and apply only for
 capabilities required by an Olano feature. Put only approved scope strings in
 `DOUYIN_OAUTH_SCOPES`.
 
-| Olano feature | Typical scope/capability | Important restriction |
-|---|---|---|
-| Identify connected account | `user_info` | Read-only public profile information |
-| List/read the account's videos | `video.list` / current video-data capability shown in the console | Only the authorized account; some business-data grants must be completed on PC |
-| Read/reply to comments | `item.comment`, `ma.item.comment`, or enterprise `video.comment`, depending application/account path | Only comments on the authorized user's own eligible videos |
-| Upload and publish video | `video.create.bind` | Separate approval; content is still reviewed by Douyin |
-| Video/account analytics | `data.external.item`, `data.external.user` | Delayed/limited datasets and separate approval |
-| Receive/reply to DMs | `im.direct_message` and the exact messaging product shown in the console | Gated; generally enterprise/linked Mini Program paths, event-driven, and not a general inbox API |
-| Keep refresh tokens alive longer | `renew_refresh_token` | At most five documented renewals before reauthorization |
+| Olano feature                    | Typical scope/capability                                                                             | Important restriction                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Identify connected account       | `user_info`                                                                                          | Read-only public profile information                                                             |
+| List/read the account's videos   | `video.list` / current video-data capability shown in the console                                    | Only the authorized account; some business-data grants must be completed on PC                   |
+| Read/reply to comments           | `item.comment`, `ma.item.comment`, or enterprise `video.comment`, depending application/account path | Only comments on the authorized user's own eligible videos                                       |
+| Upload and publish video         | `video.create.bind`                                                                                  | Separate approval; content is still reviewed by Douyin                                           |
+| Video/account analytics          | `data.external.item`, `data.external.user`                                                           | Delayed/limited datasets and separate approval                                                   |
+| Receive/reply to DMs             | `im.direct_message` and the exact messaging product shown in the console                             | Gated; generally enterprise/linked Mini Program paths, event-driven, and not a general inbox API |
+| Keep refresh tokens alive longer | `renew_refresh_token`                                                                                | At most five documented renewals before reauthorization                                          |
 
 Do not assume a scope name from this table is available to every application
 type. Douyin has separate website/mobile, Mini Program, enterprise-account and

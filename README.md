@@ -10,25 +10,25 @@ MCP server for AI agents that operate an **authorized** Douyin account: account/
 
 ## Tools
 
-| Area | Tool |
-|---|---|
-| Account | `douyin_get_account` |
-| Account | `douyin_get_authorization_status` |
-| Videos | `douyin_list_videos` |
-| Videos | `douyin_get_video` |
-| Comments | `douyin_list_comments` |
-| Comments | `douyin_list_comment_replies` |
-| Comments | `douyin_reply_comment` |
-| Messages | `douyin_list_conversations` |
-| Messages | `douyin_get_messages` |
-| Messages | `douyin_reply_message` |
-| Events | `douyin_get_events` |
-| Content | `douyin_upload_video` |
-| Content | `douyin_publish_video` |
-| Content | `douyin_get_publish_status` |
-| Analytics | `douyin_get_video_metrics` |
-| Analytics | `douyin_get_account_metrics` |
-| Moderation | `douyin_pin_comment` |
+| Area       | Tool                              |
+| ---------- | --------------------------------- |
+| Account    | `douyin_get_account`              |
+| Account    | `douyin_get_authorization_status` |
+| Videos     | `douyin_list_videos`              |
+| Videos     | `douyin_get_video`                |
+| Comments   | `douyin_list_comments`            |
+| Comments   | `douyin_list_comment_replies`     |
+| Comments   | `douyin_reply_comment`            |
+| Messages   | `douyin_list_conversations`       |
+| Messages   | `douyin_get_messages`             |
+| Messages   | `douyin_reply_message`            |
+| Events     | `douyin_get_events`               |
+| Content    | `douyin_upload_video`             |
+| Content    | `douyin_publish_video`            |
+| Content    | `douyin_get_publish_status`       |
+| Analytics  | `douyin_get_video_metrics`        |
+| Analytics  | `douyin_get_account_metrics`      |
+| Moderation | `douyin_pin_comment`              |
 
 ## Provider selection
 

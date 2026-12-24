@@ -1,7 +1,7 @@
-export type DouyinProviderKind = "official" | "browser" | "hybrid";
-export type ConcreteProviderKind = "official" | "browser";
-export type CommentMode = "enterprise" | "creator";
-export type TransportKind = "stdio" | "http";
+export type DouyinProviderKind = 'official' | 'browser' | 'hybrid';
+export type ConcreteProviderKind = 'official' | 'browser';
+export type CommentMode = 'enterprise' | 'creator';
+export type TransportKind = 'stdio' | 'http';
 
 export interface ProviderCapability {
   capability: string;
@@ -19,16 +19,48 @@ export interface ListPage<T = unknown> {
   raw?: unknown;
 }
 
-export interface GetVideoInput { itemId: string; }
-export interface CommentInput { itemId: string; cursor?: number; count?: number; }
-export interface CommentReplyInput extends CommentInput { commentId: string; }
-export interface ReplyCommentInput { itemId: string; commentId: string; content: string; }
-export interface PinCommentInput { itemId: string; commentId: string; pin?: boolean; }
-export interface ConversationInput { cursor?: string; count?: number; }
-export interface MessageInput { conversationId: string; cursor?: string; count?: number; }
-export interface ReplyMessageInput { conversationId: string; text: string; }
-export interface EventInput { since?: string; type?: string; limit?: number; }
-export interface UploadVideoInput { filePath: string; }
+export interface GetVideoInput {
+  itemId: string;
+}
+export interface CommentInput {
+  itemId: string;
+  cursor?: number;
+  count?: number;
+}
+export interface CommentReplyInput extends CommentInput {
+  commentId: string;
+}
+export interface ReplyCommentInput {
+  itemId: string;
+  commentId: string;
+  content: string;
+}
+export interface PinCommentInput {
+  itemId: string;
+  commentId: string;
+  pin?: boolean;
+}
+export interface ConversationInput {
+  cursor?: string;
+  count?: number;
+}
+export interface MessageInput {
+  conversationId: string;
+  cursor?: string;
+  count?: number;
+}
+export interface ReplyMessageInput {
+  conversationId: string;
+  text: string;
+}
+export interface EventInput {
+  since?: string;
+  type?: string;
+  limit?: number;
+}
+export interface UploadVideoInput {
+  filePath: string;
+}
 export interface PublishVideoInput {
   videoId: string;
   text?: string;
@@ -38,9 +70,16 @@ export interface PublishVideoInput {
   microAppUrl?: string;
   microAppTitle?: string;
 }
-export interface PublishStatusInput { itemId?: string; videoId?: string; }
-export interface VideoMetricsInput { itemId: string; }
-export interface AccountMetricsInput { days?: number; }
+export interface PublishStatusInput {
+  itemId?: string;
+  videoId?: string;
+}
+export interface VideoMetricsInput {
+  itemId: string;
+}
+export interface AccountMetricsInput {
+  days?: number;
+}
 
 export interface DouyinProvider {
   readonly kind: ConcreteProviderKind;

@@ -32,6 +32,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "tsx --test test/*.test.ts",
+    "demo": "npm run build --silent && node examples/demo.mjs",
     "prepack": "npm run build"
   },
   "keywords": [

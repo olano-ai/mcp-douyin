@@ -5,6 +5,16 @@ Notable changes to this project are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). While the version is below 1.0, a
 minor release may change behaviour; such changes are listed under "Changed".
 
+## Unreleased
+
+### Documentation
+
+- Rewrote the README around a quick start, two short demos and an Olano AI
+  header. The environment variables, HTTP and multi-user setup, publishing and
+  webhook details moved to [docs/configuration.md](docs/configuration.md).
+- Added `npm run demo`, which runs the built server against a simulated Douyin
+  API with no account, credentials or network. The server is unchanged.
+
 ## 0.2.1
 
 ### Documentation

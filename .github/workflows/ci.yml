@@ -45,6 +45,9 @@ jobs:
       - name: Start the built server and list its tools
         run: node scripts/smoke.mjs
 
+      - name: Run the offline demo
+        run: node examples/demo.mjs
+
       - name: Check workflow security invariants
         if: matrix.node == 22
         run: node scripts/check-workflows.mjs

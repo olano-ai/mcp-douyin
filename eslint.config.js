@@ -15,4 +15,10 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  {
+    files: ['examples/**/*.mjs'],
+    languageOptions: {
+      globals: { console: 'readonly', Request: 'readonly', Response: 'readonly', URL: 'readonly' },
+    },
+  },
 );

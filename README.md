@@ -9,11 +9,12 @@
 **Read comments, reply, publish videos and check analytics on a Douyin (抖音) account whose owner has authorized it.**
 
 [![CI](https://github.com/olano-ai/mcp-douyin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/olano-ai/mcp-douyin/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/%40olano%2Fmcp-douyin?color=ff5a26&labelColor=161614)](https://www.npmjs.com/package/@olano/mcp-douyin)
-[![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-ff5a26?labelColor=161614)](https://nodejs.org/)
-[![License MIT](https://img.shields.io/badge/license-MIT-ff5a26?labelColor=161614)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/olano-ai/mcp-douyin?style=flat&color=ff5a26&labelColor=161614)](https://github.com/olano-ai/mcp-douyin/stargazers)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff5a26?labelColor=161614)](CONTRIBUTING.md)
+[![npm](https://img.shields.io/npm/v/%40olano%2Fmcp-douyin?color=2b6cb0&labelColor=161614)](https://www.npmjs.com/package/@olano/mcp-douyin)
+[![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-2b6cb0?labelColor=161614)](https://nodejs.org/)
+[![License MIT](https://img.shields.io/badge/license-MIT-2b6cb0?labelColor=161614)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/olano-ai/mcp-douyin?style=flat&color=2b6cb0&labelColor=161614)](https://github.com/olano-ai/mcp-douyin/stargazers)
+[![Clones](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Folano-ai%2Folano%2Fstats%2Fmcp-douyin%2Fbadges%2Fclones.json&color=2b6cb0&labelColor=161614)](#clones)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-2b6cb0?labelColor=161614)](CONTRIBUTING.md)
 
 [**Quick start**](#quick-start) · [**Demos**](#watch-the-demos) · [**Connect an account**](#connect-an-account) · [**Tools**](#what-can-my-agent-do) · [**Configuration**](docs/configuration.md) · [**Contribute**](#contributing)
 
@@ -147,6 +148,14 @@ The [security policy](SECURITY.md) has the threat model and a deployment checkli
 - **Model-written replies** may need AI-content labelling on Chinese platforms.
 
 Read the [full write-up](docs/legal-and-compliance.md). It is not legal advice.
+
+## Star history
+
+[![Star history chart](https://api.star-history.com/svg?repos=olano-ai/mcp-douyin&type=Date)](https://star-history.com/#olano-ai/mcp-douyin&Date)
+
+## Clones
+
+<img src="https://raw.githubusercontent.com/olano-ai/olano/stats/mcp-douyin/charts/traffic.svg" alt="Cumulative clones for olano-ai/mcp-douyin since the first recorded day">
 
 ## Contributing
 
